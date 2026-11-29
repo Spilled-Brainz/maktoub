@@ -126,6 +126,14 @@ section.step{animation:in .4s var(--ease)}
 .alt-price{font-size:19px;color:#3E3B37;margin:12px 0 0}.alt-price b{font-weight:500;color:var(--ink)}
 .sys li{grid-template-columns:44px 1fr auto}.sys .chip{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--hair);padding:4px 8px;white-space:nowrap;align-self:start;margin-top:4px;color:var(--smoke)}
 .sys .chip.live{border-color:var(--navy);color:var(--navy)}
+.plan{display:grid;gap:10px}.plan button{all:unset;cursor:pointer;box-sizing:border-box;display:block;border:1px solid var(--hair);background:var(--white);padding:16px 16px 14px}
+.plan button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}.plan .tag{display:inline-block;font-size:10.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--navy);margin-bottom:8px}
+.plan .full .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.plan .full b{font-weight:500;font-size:19px}.plan .full .amt2{font-size:22px;letter-spacing:-.01em}
+.plan .full p{margin:8px 0 0;font-size:14px;line-height:1.45;color:#3E3B37}.plan button.on{border:1.5px solid var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.plan .split{padding:11px 16px;border-color:transparent;background:transparent;font-size:13.5px;line-height:1.45;color:var(--smoke)}.plan .split b{font-weight:500;color:var(--ink)}
+.plan .split.on{background:var(--white)}
+.rhythm .who{margin-top:22px}.rhythm .who h4{margin:0 0 4px;font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--smoke)}
+.rhythm .when{margin-top:34px}.rhythm .steps li.now{background:var(--paper-2);box-shadow:-12px 0 0 var(--paper-2),12px 0 0 var(--paper-2)}.rhythm .steps li.now .dur{color:var(--navy)}
 .cols{display:grid;grid-template-columns:1fr;gap:28px}
 .phase{border-top:1px solid var(--ink);padding-top:18px}
 .phase .ill{max-width:220px;margin:6px 0 18px}
@@ -518,6 +526,8 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
       <li><span class="label">05</span><span><b>Review</b>What you learned, what changed, what comes next.</span><span class="dur">End of term</span></li>
      </ol></div>
 
+     <div class="rule rhythm" id="mmRhythm" hidden></div>
+
      <div class="rule"><div class="cols two">
       <div><h3>Built in</h3><ul class="ticks" id="mmBuilt">
         <li>Mind and body intake, to recommend your exact protocol</li>
@@ -608,6 +618,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
     <h2 id="payHead">Commit <span class="u">to it.<svg class="uline" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M1 12.4C30 6 64 10 99 3.6"/><path pathLength="100" d="M10 18.4C40 13.2 70 15.6 90 11.6"/></svg></span></h2>
     <p class="muted" style="margin-top:20px;max-width:46ch" id="payIntro"></p>
     <div class="price" id="feeBox"><div><p class="label muted" id="feeLabel">Programme fee</p><div class="amt" id="feeAmt"></div></div><div><p class="label muted">Payment</p><p style="margin:8px 0 0" id="feeNote">One bank transfer, verified by hand against our statement.</p></div></div>
+    <div class="optswitch" id="planBox" hidden><p class="label muted">Your payment</p><div class="plan" id="planOpts"></div><p class="muted small" id="planNote" style="margin:12px 0 0"></p></div><div id="planGap" style="height:28px" aria-hidden="true"></div>
     <div id="bankCard"><h3>Bank details</h3><dl class="bank" id="bank"></dl>
       <p class="small muted" style="margin:14px 0 0">Only transfer to this account. Maktoub will never send different bank details by message. If anything looks different, stop and contact us.</p></div>
     <div class="card" id="bankPending" hidden><p style="margin:0;font-family:var(--serif);font-size:20px">Our bank details are being confirmed. Please do not transfer yet. We will message you as soon as they are ready.</p></div>
@@ -639,6 +650,9 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
     <div class="dash">
       <div class="tile dark" id="clock"></div>
       <div class="tile"><h3>Your path</h3><ol class="track" id="track"></ol></div>
+
+      <div class="wide" id="balanceWrap" hidden></div>
+      <div class="wide rhythm" id="rhythmWrap" hidden></div>
 
       <div class="wide" id="intakeWrap">
         <div class="section-head rule" style="margin-top:40px"><h3 style="margin:0">Your intake</h3><span class="label muted" id="intakePct"></span></div>
@@ -730,7 +744,7 @@ const API = 'https://pmjvpnqmklxxpswwvbmv.supabase.co/functions/v1/maktoub-progr
 const $ = id => document.getElementById(id);
 const $$ = s => [...document.querySelectorAll(s)];
 const KEY = 'maktoub_ready';
-let token = null, view = null, current = 1, combinedTransfer = false, totalLabel = '';
+let token = null, view = null, current = 1, combinedTransfer = false, totalLabel = '', payPlan = null;
 
 // The token leaves the address bar on load (no history, no referrer) and stays on this device.
 const q = (new URLSearchParams(location.search).get('invite') || '').trim().toLowerCase();
@@ -904,6 +918,7 @@ function apply(v, goTo) {
     li.append(el('span', 'label', String(i + 1).padStart(2, '0')), b, el('span', 'dur', x[2] || '')); return li;
   }));
   if (cu.built && mm) $('mmBuilt').replaceChildren(...cu.built.map(x => el('li', null, x)));
+  if (mm) renderRhythm(v, $('mmRhythm'));
   if (cu.notice) $('mmNotice').textContent = cu.notice;
   if (cu.ill) { $('ill1').textContent = cu.ill[0]; $('ill2').textContent = cu.ill[1]; if (cu.ill[2]) $('ill3').textContent = cu.ill[2]; }
   if (cu.voice_prompt) {
@@ -963,9 +978,35 @@ function apply(v, goTo) {
       d.append(dt, dd, c); return d;
     }));
   }
+  // Two-transfer option: chosen here, fixed when the first transfer is reported.
+  const opt = p.options;
+  $('planBox').hidden = !opt || !bank; $('planGap').hidden = $('planBox').hidden;
+  if (opt) {
+    // Paying in full is the default and the easy path; two transfers stays available, quietly.
+    if (!payPlan) payPlan = 'full';
+    const draw = () => {
+      const full = el('button', 'full' + (payPlan === 'full' ? ' on' : '')); full.type = 'button'; full.setAttribute('aria-pressed', payPlan === 'full');
+      const row = el('div', 'row'); row.append(el('b', null, 'In full'), el('span', 'amt2', opt.full));
+      full.append(el('span', 'tag', 'Recommended'), row, el('p', null, 'One transfer, and it is done. Your membership is settled from day one, and nothing stands between you and your first introduction.'));
+      full.onclick = () => { payPlan = 'full'; draw(); };
+      const split = el('button', 'split' + (payPlan === 'split' ? ' on' : '')); split.type = 'button'; split.setAttribute('aria-pressed', payPlan === 'split');
+      split.append(el('b', null, 'Or two transfers: '), opt.first + ' now and ' + opt.balance + ' ' + opt.due_label + '. Introductions begin once the second is received.');
+      split.onclick = () => { payPlan = 'split'; draw(); };
+      $('planOpts').replaceChildren(full, split);
+      const amtRow = [...$('bank').children].find(d => d.firstChild.textContent === 'Amount');
+      const now = payPlan === 'split' ? opt.first : payPlan === 'full' ? opt.full : null;
+      if (amtRow) amtRow.hidden = !now; if (amtRow && now) amtRow.children[1].textContent = now;
+      else if (!amtRow && now && $('bank').lastChild) { const d = el('div'), c = el('button', 'copy', 'Copy'); c.type = 'button'; c.onclick = () => navigator.clipboard.writeText(d.children[1].textContent).catch(() => {}); d.append(el('dt', null, 'Amount'), el('dd', null, now), c); $('bank').append(d); }
+      $('planNote').textContent = payPlan === 'split' ? 'Your second transfer will be waiting in your portal, with the same bank details.' : '';
+      $('payBtn').textContent = now ? 'I have transferred ' + now : 'I have completed the transfer';
+      totalLabel = now || totalLabel; combinedTransfer = combinedTransfer && !now;
+    };
+    draw();
+  }
   $('payForm').hidden = !!p.reported_at || !!p.verified_at || !bank;
   $('payState').hidden = !(p.reported_at || p.verified_at);
-  if (p.verified_at) { $('payTitle').textContent = 'Payment verified. Thank you.'; $('payText').textContent = 'Verified ' + fmtDate(p.verified_at) + '. Your invoice' + (reportedTogether ? 's are' : ' is') + ' in your portal. Preparation has begun.'; }
+  if (p.verified_at && p.balance) { $('payTitle').textContent = 'First transfer verified. Thank you.'; $('payText').textContent = 'Verified ' + fmtDate(p.verified_at) + '. Your invoice is in your portal, along with your second transfer of ' + p.balance.amount + (p.balance.due_label ? ', due ' + p.balance.due_label : '') + '.'; }
+  else if (p.verified_at) { $('payTitle').textContent = 'Payment verified. Thank you.'; $('payText').textContent = 'Verified ' + fmtDate(p.verified_at) + '. Your invoice' + (reportedTogether ? 's are' : ' is') + ' in your portal. Preparation has begun.'; }
   else if (p.reported_at) { $('payTitle').textContent = 'Transfer noted. We are verifying it.'; $('payText').textContent = 'You told us on ' + fmtDate(p.reported_at) + '. We confirm once it appears in our account, usually within one working day. Meanwhile, start your intake.'; }
   const vs = v.voice.status;
   $('voicePay').hidden = combined || !['requested', 'payment_reported', 'paid'].includes(vs) || !bank;
@@ -1083,9 +1124,10 @@ $('payBtn').addEventListener('click', async () => {
   $('err3').textContent = ''; const b = $('payBtn'); b.disabled = true; b.textContent = 'Sending…';
   try {
     const both = combinedTransfer, info = { transfer_date: $('transferDate').value, sender_name: $('senderName').value.trim() };
-    apply(await call('report_payment', { kind: both ? 'both' : 'programme', ...info }), 3);
+    if (view.payment.options && !payPlan) throw new Error('Choose how you would like to pay: in full or in two transfers.');
+    apply(await call('report_payment', { kind: both ? 'both' : 'programme', ...info, ...(payPlan ? { plan: payPlan } : {}) }), 3);
   }
-  catch (e) { $('err3').textContent = e.message; } finally { b.disabled = false; b.textContent = combinedTransfer ? 'I have transferred ' + totalLabel : 'I have completed the transfer'; }
+  catch (e) { $('err3').textContent = e.message; } finally { b.disabled = false; b.textContent = combinedTransfer || payPlan ? 'I have transferred ' + totalLabel : 'I have completed the transfer'; }
 });
 $('voicePayBtn').addEventListener('click', async () => {
   $('err3v').textContent = ''; const b = $('voicePayBtn'); b.disabled = true;
@@ -1149,11 +1191,14 @@ function renderPortal(v) {
   else if (!v.intake_submitted_at) next = 'Next: your intake. It is the foundation of your programme.';
   else if (v.voice.status === 'requested' && !v.voice.recording) next = 'Next: record your voice answer.';
   else if (!v.payment.verified_at) next = 'We are verifying your transfer. Nothing else is needed from you right now.';
+  else if (v.payment.balance && !v.payment.balance.verified_at && !v.payment.balance.reported_at && v.payment.balance.due_on && v.payment.balance.due_on <= new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' })) next = 'Next: your second transfer, ' + v.payment.balance.amount + '.';
   else if (v.planning_meeting_at && !v.planning_meeting_completed_at) next = 'Next: your planning meeting, ' + fmtDate(v.planning_meeting_at) + '.';
   else if (v.stage === 'active') next = 'Show up today. That is the whole job.';
   else if (v.stage === 'completed') next = 'Ninety days, done. Keep running the system.';
   else next = 'Your programme is being prepared. We will confirm your start date with you.';
   $('nextStep').textContent = next;
+  renderBalance(v);
+  renderRhythm(v, $('rhythmWrap'));
   renderSystem(v);
   renderIntake(v);
   renderMedical(v);
@@ -1171,6 +1216,66 @@ function renderPortal(v) {
     pbtn.onclick = () => { a.classList.add('printing'); window.print(); a.classList.remove('printing'); };
     a.append(head, meta, pbtn); return a;
   }));
+}
+
+// ---------- second transfer (two-transfer plan) ----------
+function renderBalance(v) {
+  const box = $('balanceWrap'), b = v.payment.balance;
+  box.hidden = !b || !v.payment.verified_at; if (box.hidden) return;
+  const head = el('div', 'section-head rule'); head.style.marginTop = '40px';
+  head.append(el('h3', null, 'Your second transfer'), el('span', 'label muted', b.verified_at ? 'Received' : b.reported_at ? 'Being verified' : 'Due ' + fmtDay(b.due_on)));
+  head.firstChild.style.margin = '0';
+  const kids = [head];
+  if (b.verified_at) {
+    const c = el('div', 'card'), m = el('div', 'done-mark'), t = el('div'); t.append(el('b', null, b.amount + ' received'), el('p', 'muted small', 'Verified ' + fmtDate(b.verified_at) + '. Your fee is paid in full, and your invoice is below.'));
+    m.append(el('span', 'tick', '✓'), t); c.append(m); kids.push(c);
+  } else {
+    const p = el('p', 'muted', b.amount + (b.due_label ? ', ' + b.due_label : '') + '. Introductions begin once it is received. Use the same account as your first transfer.'); p.style.maxWidth = '56ch'; kids.push(p);
+    const bank = v.payment.bank;
+    if (bank) { const dl = el('dl', 'bank'); [['Account name', bank.account_name], ['Bank', bank.bank_name], ['IBAN', bank.iban.replace(/(.{4})/g, '$1 ').trim()], ['SWIFT / BIC', bank.swift], ['Amount', b.amount]].filter(r => r[1]).forEach(([k, val]) => { const d = el('div'); d.append(el('dt', null, k), el('dd', k === 'IBAN' ? 'mono' : null, val)); dl.append(d); }); kids.push(dl); }
+    if (b.reported_at) kids.push(el('p', 'small muted', 'You told us on ' + fmtDate(b.reported_at) + '. We confirm once it appears in our account.'));
+    else {
+      const err = el('div', 'err'), btn = el('button', 'btn', 'I have transferred ' + b.amount); btn.type = 'button';
+      btn.onclick = async () => { err.textContent = ''; btn.disabled = true; try { apply(await call('report_payment', { kind: 'balance' }), 4); } catch (e) { err.textContent = e.message; btn.disabled = false; } };
+      kids.push(err, btn);
+    }
+  }
+  box.replaceChildren(...kids);
+}
+
+// ---------- how we work together: the human rhythm, the tech, the months ----------
+// Content lives on the tier as `rhythm` (selected tier first, then the custom tier):
+// { intro, human: [..], tech: [..], timeline: [[from 'YYYY-MM', to 'YYYY-MM', title, text, key?]], close }
+function rhythmOf(v) {
+  const ts = v.tiers || [], sel = ts.find(t => t.code === v.tier);
+  return (sel && sel.rhythm) || (ts.find(t => t.rhythm) || {}).rhythm || null;
+}
+function renderRhythm(v, box) {
+  const r = rhythmOf(v); box.hidden = !r; if (!r) return;
+  const head = el('div', 'section-head'); head.append(el('h3', null, 'How we work together')); head.firstChild.style.margin = '0';
+  const kids = [head];
+  if (r.intro) { const p = el('p', 'muted', r.intro); p.style.maxWidth = '56ch'; kids.push(p); }
+  const cols = el('div', 'cols two');
+  [['You and Deena', r.human], ['Lumi and your portal', r.tech]].forEach(([t, xs]) => {
+    if (!xs || !xs.length) return;
+    const d = el('div', 'who'); d.append(el('h4', null, t)); const ul = el('ul', 'ticks'); xs.forEach(x => ul.append(el('li', null, x))); d.append(ul); cols.append(d);
+  });
+  kids.push(cols);
+  if (r.timeline && r.timeline.length) {
+    const w = el('div', 'when'); w.append(el('h4', null, 'Your months')); w.firstChild.style.cssText = 'margin:0 0 10px;font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--smoke)';
+    const ym = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' }).slice(0, 7);
+    const mon = s => new Date(s + '-15T12:00:00Z').toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+    const ol = el('ol', 'steps');
+    r.timeline.forEach(([from, to, title, text, key], i) => {
+      const now = !!v.signed && ym >= from && ym <= (to || from);
+      const li = el('li', [key ? 'key' : '', now ? 'now' : ''].join(' ').trim() || null), b = el('span'); b.append(el('b', null, title), text || '');
+      li.append(el('span', 'label', String(i + 1).padStart(2, '0')), b, el('span', 'dur', (now ? 'Now · ' : '') + (to && to !== from ? mon(from) + ' – ' + mon(to) : mon(from))));
+      ol.append(li);
+    });
+    w.append(ol); kids.push(w);
+  }
+  if (r.close) { const p = el('p', 'notice', r.close); p.style.marginBottom = '0'; kids.push(p); }
+  box.replaceChildren(...kids);
 }
 
 // ---------- your system: automations, check-ins, reviews, notices ----------
