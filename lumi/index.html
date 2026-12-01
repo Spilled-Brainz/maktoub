@@ -31,6 +31,7 @@
   <aside class="c-side" id="side">
     <div class="c-new">
       <button class="c-btn" id="newPrivate" type="button">New private conversation</button>
+      <button class="c-btn ghost" id="showCalendar" type="button">Calendar</button>
       <button class="c-btn ghost" id="showCheckins" type="button">Client check-ins</button>
       <select id="client" aria-label="Choose a client"><option value="">Think about a client…</option></select>
       <button class="c-btn ghost" id="newClient" type="button" disabled>Open with their record</button>
@@ -94,7 +95,8 @@ const nameOf = id => (clients.find(c => c.id === id) || {}).name || 'Client';
 let bot = null;
 const chat = MaktoubChat({
   call, post,
-  label: t => t.room === 'client' ? ['Client', t.title] : ['Private', t.title],
+  label: t => t.room === 'client' ? ['Client', t.title] : t.room === 'founder_tg' ? ['Telegram', t.title] : ['Private', t.title],
+  readOnly: t => t.room === 'founder_tg',
   onOpen: () => { if (location.hash) history.replaceState(null, '', location.pathname); },
   empty: t => t.room === 'client'
     ? { title: 'Their record is here.', body: ['Intake in their own words, the voice report as it stands, assessment scores and your private note. Identifiers removed.', 'Ask what you see, what you sense, how to hold the next session.'] }
@@ -181,10 +183,54 @@ async function readConversations(c, card, btn) {
 }
 $('showCheckins').onclick = () => showCheckins();
 
+// ---------- calendar: which conversations happened on which day ----------
+let calMonth = null;
+const ymd = d => d.toISOString().slice(0, 10);
+async function showCalendar(month) {
+  history.replaceState(null, '', '#calendar');
+  const now = new Date(Date.now() + 3 * 3600e3);
+  calMonth = month || calMonth || new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const col = chat.clear(); $('side').classList.remove('open');
+  const box = el('div', 'c-cal'); col.append(box);
+  const head = el('div', 'c-cal-head'), nav = el('div', 'c-cal-nav');
+  head.append(el('h2', null, calMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })), nav);
+  const go = n => () => showCalendar(new Date(Date.UTC(calMonth.getUTCFullYear(), calMonth.getUTCMonth() + n, 1)));
+  [['‹', go(-1)], ['Today', () => { calMonth = null; showCalendar(); }], ['›', go(1)]].forEach(([t, f]) => { const b = el('button', null, t); b.type = 'button'; b.onclick = f; nav.append(b); });
+  box.append(head);
+  // Weeks start on Sunday, as in Riyadh.
+  const first = new Date(calMonth), start = new Date(first); start.setUTCDate(1 - first.getUTCDay());
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)), end = new Date(last); end.setUTCDate(last.getUTCDate() + (6 - last.getUTCDay()));
+  const grid = el('div', 'c-cal-grid');
+  ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(d => grid.append(el('div', 'dow', d)));
+  const cells = {}, today = ymd(now);
+  for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+    const key = ymd(d), cell = el('div', 'c-cal-day' + (d.getUTCMonth() !== first.getUTCMonth() ? ' out' : '') + (key === today ? ' today' : ''));
+    cell.append(el('span', 'n', d.getUTCDate())); cells[key] = cell; grid.append(cell);
+  }
+  box.append(grid);
+  const legend = el('div', 'c-cal-legend');
+  [['Private', 'var(--navy)'], ['About a client', '#8a5a00'], ['Telegram', '#2a8bc8']].forEach(([t, c]) => { const s = el('span'); const i = el('i'); i.style.background = c; s.append(i, document.createTextNode(t)); legend.append(s); });
+  box.append(legend);
+  try {
+    const j = await call('calendar', { from: ymd(start), to: ymd(end) });
+    j.days.sort((a, b) => a.first_at.localeCompare(b.first_at));
+    for (const d of j.days) {
+      const cell = cells[d.day]; if (!cell) continue;
+      const chip = el('button', 'c-cal-chip' + (d.room === 'founder_tg' ? ' tg' : d.room === 'client' ? ' client' : ''));
+      chip.type = 'button'; chip.title = `${d.title} · ${d.count} message${d.count === 1 ? '' : 's'}`;
+      chip.append(el('small', null, MaktoubChat.at(d.first_at)), document.createTextNode(d.title));
+      chip.onclick = () => chat.open(d.thread_id, { day: d.day }).catch(e => alert(e.message));
+      cell.append(chip);
+    }
+    if (!j.days.length) box.append(el('p', 'c-help', 'No conversations this month yet.'));
+  } catch (e) { box.append(el('p', 'c-help', e.message)); }
+}
+$('showCalendar').onclick = () => showCalendar();
+
 function paintBot(b) {
   bot = b; const box = $('botBox'); box.textContent = ''; box.hidden = false;
   if (!b || !b.configured) { box.append(document.createTextNode('Telegram: add the bot token as the edge-function secret MAKTOUB_LUMI_BOT_TOKEN to let clients talk to Lumi there.')); return; }
-  if (b.connected) { box.append(document.createTextNode(`Telegram: @${b.username} is connected.${b.founder_bot ? '' : ' Your founder bot is missing, so the 22:00 digest cannot be sent.'}`)); return; }
+  if (b.connected) { box.append(document.createTextNode(`Telegram: @${b.username} is connected. Message it from your own Telegram: it knows it’s you, and each day there becomes a conversation here.${b.founder_bot ? '' : ' Your founder bot is missing, so the 22:00 digest cannot be sent.'}`)); return; }
   box.append(document.createTextNode(`Telegram: @${b.username || 'the Lumi bot'} is not connected yet. `));
   const btn = el('button', 'c-link', 'Connect it now'); btn.type = 'button';
   btn.onclick = async () => { btn.disabled = true; try { await call('connect_bot'); paintBot({ ...b, connected: true }); } catch (e) { alert(e.message); btn.disabled = false; } };
@@ -200,6 +246,7 @@ async function start() {
   $('auth').hidden = true; $('app').hidden = false; $('links').hidden = false;
   paintBot(j.bot);
   if (location.hash === '#checkins') await showCheckins();
+  else if (location.hash === '#calendar') await showCalendar();
   else if (j.threads.length) await chat.open(j.threads[0].id); else chat.idle();
 }
 

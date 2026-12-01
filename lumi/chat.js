@@ -6,6 +6,9 @@ const $ = id => document.getElementById(id);
 const el = (t, cls, txt) => { const x = document.createElement(t); if (cls) x.className = cls; if (txt != null) x.textContent = String(txt); return x; };
 const RTL = /[֐-ࣿ]/;
 const when = iso => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Riyadh' });
+const at = iso => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh' });
+const dayKey = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' });
+const dayLabel = iso => new Date(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Riyadh' });
 
 // A small, safe renderer: paragraphs, line breaks, **bold**, *italic*. Text is escaped first.
 function render(node, text) {
@@ -22,11 +25,17 @@ window.MaktoubChat = function (opts) {
   const S = { threads: [], current: null, busy: false };
 
   const scroll = () => { log.scrollTop = log.scrollHeight; };
-  const add = (role, text, who) => {
+  // Each message carries its time; a dated line marks every new day (Riyadh time).
+  let lastDay = null;
+  const add = (role, text, who, iso) => {
+    const stampIso = iso || new Date().toISOString(), d = dayKey(stampIso);
+    if (role !== 'note' && role !== 'err' && d !== lastDay) { const sep = el('div', 'c-day', dayLabel(stampIso)); sep.dataset.day = d; col.append(sep); lastDay = d; }
     const m = el('div', 'c-msg ' + role + (who ? ' by-' + who : '')), b = el('div', 'c-bubble');
     if (role === 'assistant') render(b, text); else { b.textContent = text; b.dir = 'auto'; }
     if (who && opts.speaker) m.append(el('span', 'c-who', opts.speaker(who)));
-    m.append(b); col.append(m); return b;
+    m.append(b);
+    if (role === 'user' || role === 'assistant') m.append(el('span', 'c-time', at(stampIso)));
+    col.append(m); return b;
   };
 
   function paintThreads() {
@@ -35,7 +44,7 @@ window.MaktoubChat = function (opts) {
     for (const t of S.threads) {
       const [chip] = opts.label(t);
       const b = el('button', 'c-thread' + (S.current && t.id === S.current.id ? ' on' : ''));
-      b.append(el('b', null, t.title), el('span', null, chip + ' · ' + when(t.updated_at)));
+      b.append(el('b', null, t.title), el('span', null, chip + ' · started ' + when(t.created_at || t.updated_at) + ', ' + at(t.created_at || t.updated_at)));
       b.onclick = () => { open(t.id); $('side').classList.remove('open'); };
       box.append(b);
     }
@@ -66,17 +75,18 @@ window.MaktoubChat = function (opts) {
     return j;
   }
 
-  async function open(id) {
+  async function open(id, o = {}) {
     const j = await opts.call('get', { thread_id: id });
     S.current = { ...(S.threads.find(t => t.id === id) || {}), ...j.thread };
     opts.onOpen && opts.onOpen(S.current);
     paintThreads(); paintHead();
-    col.textContent = '';
-    if (!j.messages.length) showEmpty(); else j.messages.forEach(m => add(m.role, m.text, m.speaker));
+    col.textContent = ''; lastDay = null;
+    if (!j.messages.length) showEmpty(); else j.messages.forEach(m => add(m.role, m.text, m.speaker, m.created_at));
     const ro = !!(opts.readOnly && opts.readOnly(S.current));
     form.hidden = ro; $('ro').hidden = !ro;
     if (!ro) input.focus({ preventScroll: true });
-    scroll();
+    const target = o.day && col.querySelector(`.c-day[data-day="${o.day}"]`);
+    if (target) { log.style.scrollBehavior = 'auto'; target.scrollIntoView({ block: 'start' }); log.style.scrollBehavior = ''; } else scroll();
   }
 
   async function start(extra) {
@@ -138,8 +148,9 @@ window.MaktoubChat = function (opts) {
   $('menu').onclick = () => $('side').classList.toggle('open');
 
   // Clears the conversation area so a page can show something else there (the founder's check-ins).
-  const clear = () => { S.current = null; paintThreads(); paintHead(); form.hidden = true; $('ro').hidden = true; col.textContent = ''; return col; };
+  const clear = () => { S.current = null; lastDay = null; paintThreads(); paintHead(); form.hidden = true; $('ro').hidden = true; col.textContent = ''; return col; };
   return { refresh, open, start, clear, state: S, idle: () => { clear(); opts.idle && opts.idle(col); } };
 };
 window.MaktoubChat.el = el;
+window.MaktoubChat.at = at;
 })();

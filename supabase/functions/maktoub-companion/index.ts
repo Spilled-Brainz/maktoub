@@ -11,6 +11,9 @@
 //      clients, and one group per client with the founder, linked by the founder with /link RP-XXXXXX.
 //   4. Scheduler — pg_cron every 15 minutes (x-lumi-cron header): daily nudges, sparks, Friday summaries, the
 //      founder's 22:00 digest.
+//   Master Lumi: the founder's own Lumi looks across clients on the web (clients_overview, open_client, logged)
+//   and talks with the founder on Telegram too (room founder_tg, one dated thread per day). Client records are
+//   never opened from Telegram: Telegram keeps a copy of chats, and clients were promised otherwise.
 //
 // Where the words go: Maktoub's database, Anthropic's API (Claude) for each reply, and Telegram for Telegram chats.
 // No analytics, no n8n, no logs of message text. Under Anthropic's commercial terms API data is not used for training.
@@ -282,6 +285,10 @@ Ground what you say in what you know about them, and never invent what is not th
 
 Keeping their check-in: as they tell you about their day, save it with record_checkin (sleep, training or movement, food, energy, mood, stress, what is on their mind, their protocol). Save only what they actually said; never guess. Then tell them in one short, natural line what you noted, so they always know what the Maktoub team will see. Do not interrogate: if something is missing, you may ask for one thing at most, lightly. When they name a win or a breakthrough, save it with record_win in their own words. Use pass_to_team only when they ask you to tell the team something.`
 
+const MASTER_WEB = `You are the founder's master Lumi. When the conversation turns to clients or the business, you can look across everyone: clients_overview shows each client's last week (check-ins, flags, wins, notes they asked you to pass on, summaries they approved); open_client opens one client's full record, and that read is noted in their audit trail. Use these only when the founder asks about clients or work; when the founder is talking about themselves, stay with them and do not bring clients in. my_conversations lets you look back at your earlier conversations with the founder by date or words. Each founder message starts with its date and time in Riyadh.`
+
+const MASTER_TELEGRAM = `You are the founder's master Lumi, talking with them on Telegram. Keep replies short enough to read comfortably on a phone, in plain text without formatting. Each message starts with its date and time in Riyadh. You can look back at your earlier conversations with the founder with my_conversations. You cannot open client records or check-ins here: if the founder asks about a specific client's details, say warmly that client details stay on the Lumi web page, because Telegram keeps its own copy of every chat. You can still think with them about the business in general.`
+
 const GROUP_ADDENDUM = `
 
 You are in a Telegram group with this client and the founder of Maktoub. Each message is labelled with who wrote it. Speak to both naturally and briefly. The client knows the founder reads this group. Never reveal anything from the client's private conversations with you, and never mention assessment scores.`
@@ -327,6 +334,28 @@ const TOOLS: BetaTool[] = [
     input_schema: { type: 'object', additionalProperties: false, properties: { reason: { type: 'string', description: 'One factual sentence on what they said.' } }, required: ['reason'] },
   },
 ]
+const FOUNDER_TOOLS: BetaTool[] = [
+  {
+    name: 'clients_overview',
+    description: 'See every current client at a glance: first name and reference, stage, the last seven days of check-ins, flags (days without a check-in, low mood or energy), wins in their words, notes they asked to pass on and the latest weekly summary they approved. No names beyond first names.',
+    input_schema: { type: 'object', additionalProperties: false, properties: {} },
+  },
+  {
+    name: 'open_client',
+    description: 'Open one client\'s full record (intake in their words, voice report, assessment scores, the founder\'s private note, recent check-ins and wins), stripped of identifiers. Give their reference (RP-XXXXXX) or first name. The read is noted in the client\'s audit trail, so open a record only when the founder wants to think about that client.',
+    input_schema: { type: 'object', additionalProperties: false, properties: { who: { type: 'string', description: 'Reference like RP-AB12CD, or first name.' } }, required: ['who'] },
+  },
+  {
+    name: 'my_conversations',
+    description: 'Look back at your own earlier conversations with the founder (web and Telegram), by date range and/or words. Returns each conversation\'s title, date and the matching lines.',
+    input_schema: {
+      type: 'object', additionalProperties: false,
+      properties: { from: { type: 'string', description: 'First day, YYYY-MM-DD.' }, to: { type: 'string', description: 'Last day, YYYY-MM-DD.' }, words: { type: 'string', description: 'Optional words to look for.' } },
+    },
+  },
+]
+const FOUNDER_TG_TOOLS = FOUNDER_TOOLS.filter(t => t.name === 'my_conversations')
+
 const toolsFor = (room: string) => room === 'group' ? TOOLS.filter(t => t.name !== 'pass_to_team') : ['self', 'telegram'].includes(room) ? TOOLS : []
 
 const int10 = (v: unknown) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 10 ? v as number : undefined
@@ -368,6 +397,73 @@ async function runTool(en: Row, source: string, name: string, input: Row): Promi
     const sent = await alertFounder(`⚠️ <b>Lumi urgent flag</b> · ${esc(firstName(en))} · ${esc(en.reference_code)}\n\n${esc(reason)}`, `${SITE}/lumi/#checkins`)
     return { text: sent ? 'The founder has been alerted now.' : 'The alert is recorded; the founder will see it in the console.' }
   }
+  return { text: `Unknown tool ${name}.`, error: true }
+}
+
+// ---------- master Lumi: the founder's tools ----------
+const stamp = (iso: string) => { const L = localNow(TZ, new Date(iso)); return `[${L.dow} ${L.date} ${L.hm}]` }
+async function clientsOverview() {
+  const today = localNow(TZ).date
+  const { data: ens } = await db.from('maktoub_enrolments').select('*').is('revoked_at', null).not('stage', 'in', '(invited,cancelled)').order('created_at', { ascending: false }).limit(100)
+  if (!ens?.length) return 'No current clients.'
+  const ids = ens.map(e => e.id)
+  const [cks, wins, notes, weeks, links] = await Promise.all([
+    db.from('maktoub_lumi_checkins').select('enrolment_id,' + CHECKIN_COLS).in('enrolment_id', ids).gte('day', addDays(today, -6)).order('day'),
+    db.from('maktoub_lumi_wins').select('enrolment_id,quote,said_on').in('enrolment_id', ids).gte('said_on', addDays(today, -6)),
+    db.from('maktoub_lumi_notes').select('enrolment_id,note,urgent,created_at').in('enrolment_id', ids).gte('created_at', new Date(Date.now() - 14 * 86400e3).toISOString()),
+    db.from('maktoub_lumi_weekly').select('enrolment_id,week_start,summary').in('enrolment_id', ids).eq('status', 'approved').order('week_start', { ascending: false }),
+    db.from('maktoub_lumi_links').select('enrolment_id,tg_chat_id').in('enrolment_id', ids),
+  ])
+  const out = ens.map(en => {
+    const hide = namesToHide(en)
+    const mine = ((cks.data || []) as Row[]).filter(c => c.enrolment_id === en.id).map(({ enrolment_id: _e, ...c }) => compact(c))
+    const last = mine.map(c => c.day).sort().pop()
+    const gap = last ? Math.round((Date.parse(today) - Date.parse(last)) / 86400e3) : null
+    return scrub({
+      first_name: firstName(en), reference: en.reference_code, stage: en.stage, start_date: en.start_date, test_record: en.is_test || undefined,
+      uses_lumi_on_telegram: !!(links.data || []).find(l => l.enrolment_id === en.id && l.tg_chat_id),
+      days_since_last_checkin: en.stage === 'active' ? gap : undefined,
+      checkins_last_7_days: mine,
+      wins_last_7_days: (wins.data || []).filter(w => w.enrolment_id === en.id).map(w => ({ said_on: w.said_on, quote: w.quote })),
+      notes_last_14_days: (notes.data || []).filter(n => n.enrolment_id === en.id).map(n => ({ urgent: n.urgent || undefined, note: n.note, on: n.created_at.slice(0, 10) })),
+      latest_approved_summary: (weeks.data || []).find(w => w.enrolment_id === en.id) || undefined,
+    }, hide)
+  })
+  return JSON.stringify({ today, clients: out }, null, 1)
+}
+async function openClient(who: string) {
+  const q = who.trim()
+  const { data: ens } = await db.from('maktoub_enrolments').select('*').is('revoked_at', null).neq('stage', 'cancelled').limit(300)
+  const ref = q.toUpperCase()
+  let found = (ens || []).filter(e => e.reference_code === ref)
+  if (!found.length) found = (ens || []).filter(e => firstName(e).toLowerCase() === q.toLowerCase())
+  if (!found.length) return { text: `No current client matches "${q}". Use clients_overview to see who is there.`, error: true }
+  if (found.length > 1) return { text: `More than one client matches: ${found.map(e => `${firstName(e)} (${e.reference_code})`).join(', ')}. Ask which one, then use the reference.`, error: true }
+  const snap = await founderClientSnapshot(found[0])
+  logEvent(found[0].id, 'founder', 'lumi_record_read', { scope: snap.scope, via: 'master' })
+  return { text: snap.text }
+}
+async function myConversations(uid: string, input: Row) {
+  const day = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null
+  const to = day(input.to) || localNow(TZ).date, from = day(input.from) || addDays(to, -6)
+  const words = str(input.words, 80)
+  const { data: threads } = await db.from('maktoub_companion_threads').select('id,title,room').eq('owner', 'founder').eq('founder_uid', uid).limit(500)
+  if (!threads?.length) return 'No earlier conversations yet.'
+  let q = db.from('maktoub_companion_messages').select('thread_id,role,text,created_at').in('thread_id', threads.map(t => t.id))
+    .gte('created_at', new Date(Date.parse(from + 'T00:00:00+03:00')).toISOString()).lt('created_at', new Date(Date.parse(addDays(to, 1) + 'T00:00:00+03:00')).toISOString())
+    .neq('text', '').order('created_at').limit(400)
+  if (words) q = q.ilike('text', `%${words.replace(/[%_]/g, '')}%`)
+  const { data: msgs } = await q
+  if (!msgs?.length) return `Nothing found between ${from} and ${to}${words ? ` mentioning "${words}"` : ''}.`
+  const lines = msgs.map(m => { const t = threads.find(x => x.id === m.thread_id)!; return `${stamp(m.created_at)} ${t.room === 'founder_tg' ? 'Telegram' : t.title} · ${m.role === 'user' ? 'founder' : 'Lumi'}: ${m.text.replace(/\s+/g, ' ').slice(0, 300)}` })
+  return lines.join('\n').slice(0, 30000)
+}
+async function founderTool(uid: string, name: string, input: Row): Promise<{ text: string; error?: boolean }> {
+  try {
+    if (name === 'clients_overview') return { text: await clientsOverview() }
+    if (name === 'open_client') return await openClient(String(input.who || ''))
+    if (name === 'my_conversations') return { text: await myConversations(uid, input) }
+  } catch (e) { console.error('founder tool failed', name, (e as Error).message); return { text: 'That lookup failed. Say so plainly.', error: true } }
   return { text: `Unknown tool ${name}.`, error: true }
 }
 
@@ -414,7 +510,7 @@ function replayContent(content: BetaContentBlock[]): BetaContentBlockParam[] {
 }
 // Rebuilds the conversation deterministically from stored rows. Messages Lumi sent on its own (nudges, sparks,
 // summaries) are folded into the client's next message, so roles always alternate and earlier turns never change.
-function buildHistory(rows: Row[], labels: Record<string, string>) {
+function buildHistory(rows: Row[], labels: Record<string, string>, stamped = false) {
   const out: BetaMessageParam[] = []
   let pending: string[] = []
   const prefix = () => pending.length ? `[Lumi sent this on its own before they wrote:\n${pending.join('\n---\n')}]\n\n` : ''
@@ -422,7 +518,7 @@ function buildHistory(rows: Row[], labels: Record<string, string>) {
     if (r.kind === 'outbound') { pending.push(r.text); continue }
     if (r.role === 'assistant') { out.push({ role: 'assistant', content: Array.isArray(r.content) ? replayContent(r.content) : r.text }); continue }
     if (r.kind === 'tool') { out.push({ role: 'user', content: r.content as BetaToolResultBlockParam[] }); continue }
-    out.push({ role: 'user', content: prefix() + (r.speaker ? `[${labels[r.speaker] || r.speaker}] ` : '') + r.text })
+    out.push({ role: 'user', content: prefix() + (stamped && r.created_at ? stamp(r.created_at) + ' ' : '') + (r.speaker ? `[${labels[r.speaker] || r.speaker}] ` : '') + r.text })
     pending = []
   }
   return { messages: out, prefix: prefix() }
@@ -431,26 +527,28 @@ function buildHistory(rows: Row[], labels: Record<string, string>) {
 // ---------- one turn of conversation (web streaming, Telegram and the group all use this) ----------
 type TurnResult = { text: string; refused?: boolean; truncated?: boolean }
 async function runTurn(t: Row, system: { type: 'text'; text: string }[], userText: string, opts: {
-  en?: Row; source?: string; speaker?: 'client' | 'founder'; labels?: Record<string, string>; tgMessageId?: number;
+  tools?: BetaTool[]; exec?: (name: string, input: Row) => Promise<{ text: string; error?: boolean }>; stamped?: boolean;
+  speaker?: 'client' | 'founder'; labels?: Record<string, string>; tgMessageId?: number;
   effort: 'low' | 'medium' | 'high'; maxTokens: number; onDelta?: (s: string) => void
 }): Promise<TurnResult> {
   if (!claude) throw new HttpError(503, 'Lumi is not connected yet.')
-  const { data: rows, error } = await db.from('maktoub_companion_messages').select('id,role,text,content,kind,speaker').eq('thread_id', t.id).order('id')
+  const { data: rows, error } = await db.from('maktoub_companion_messages').select('id,role,text,content,kind,speaker,created_at').eq('thread_id', t.id).order('id')
   if (error) throw error
   if ((rows || []).length >= MAX_TURNS * 3) throw new HttpError(409, 'This conversation is full. Please start a new one.')
-  const hist = buildHistory(rows || [], opts.labels || {})
+  const hist = buildHistory(rows || [], opts.labels || {}, !!opts.stamped)
   const inserted: number[] = []
   const save = async (row: Row) => {
-    const { data, error: e } = await db.from('maktoub_companion_messages').insert({ thread_id: t.id, ...row }).select('id').single()
+    const { data, error: e } = await db.from('maktoub_companion_messages').insert({ thread_id: t.id, ...row }).select('id,created_at').single()
     if (e) throw e
     inserted.push(data.id)
+    return data as Row
   }
-  await save({ role: 'user', text: userText, kind: 'chat', speaker: opts.speaker || null, tg_message_id: opts.tgMessageId || null })
-  if (!(rows || []).some(r => r.kind === 'chat' && r.role === 'user') && t.room !== 'telegram' && t.room !== 'group')
+  const mine = await save({ role: 'user', text: userText, kind: 'chat', speaker: opts.speaker || null, tg_message_id: opts.tgMessageId || null })
+  if (!(rows || []).some(r => r.kind === 'chat' && r.role === 'user') && !['telegram', 'group', 'founder_tg'].includes(t.room))
     await db.from('maktoub_companion_threads').update({ title: userText.replace(/\s+/g, ' ').slice(0, 70) }).eq('id', t.id)
 
-  const messages: BetaMessageParam[] = [...hist.messages, { role: 'user', content: hist.prefix + (opts.speaker ? `[${opts.labels?.[opts.speaker] || opts.speaker}] ` : '') + userText }]
-  const tools = opts.en ? toolsFor(t.room) : []
+  const messages: BetaMessageParam[] = [...hist.messages, { role: 'user', content: hist.prefix + (opts.stamped ? stamp(mine.created_at) + ' ' : '') + (opts.speaker ? `[${opts.labels?.[opts.speaker] || opts.speaker}] ` : '') + userText }]
+  const tools = opts.tools || []
   const said: string[] = []
   try {
     for (let step = 0; step < 6; step++) {
@@ -490,7 +588,7 @@ async function runTurn(t: Row, system: { type: 'text'; text: string }[], userTex
       const results: BetaToolResultBlockParam[] = []
       for (const call of calls) {
         const input = call.input && typeof call.input === 'object' && !Array.isArray(call.input) ? call.input as Row : null
-        const r = input && opts.en ? await runTool(opts.en, opts.source || 'web', call.name, input) : { text: 'Invalid input.', error: true }
+        const r = input && opts.exec ? await opts.exec(call.name, input) : { text: 'Invalid input.', error: true }
         results.push({ type: 'tool_result', tool_use_id: call.id, content: r.text, ...(r.error ? { is_error: true } : {}) })
       }
       await save({ role: 'user', text: '', content: results, kind: 'tool' })
@@ -509,8 +607,8 @@ const modelErrorText = (e: unknown) => {
   return status === 429 || status === 529 ? 'Lumi is busy for a moment. Please try again shortly.' : 'The reply did not come through. Please try again.'
 }
 function systemFor(c: Caller, t: Row) {
-  const base = c.kind === 'founder' ? FOUNDER_SYSTEM : clientSystem(c.en.addressed_as)
-  return [{ type: 'text' as const, text: base }, ...(t.context_snapshot ? [{ type: 'text' as const, text: t.context_snapshot }] : [])]
+  const base = c.kind === 'founder' ? [FOUNDER_SYSTEM, MASTER_WEB] : [clientSystem(c.en.addressed_as)]
+  return [...base.map(text => ({ type: 'text' as const, text })), ...(t.context_snapshot ? [{ type: 'text' as const, text: t.context_snapshot }] : [])]
 }
 
 // Web: stream the reply as NDJSON lines.
@@ -522,7 +620,10 @@ function streamTurn(c: Caller, t: Row, text: string, origin: string) {
       const out = (o: unknown) => ctl.enqueue(enc.encode(JSON.stringify(o) + '\n'))
       try {
         const r = await runTurn(t, systemFor(c, t), text, {
-          en: c.kind === 'client' ? c.en : undefined, source: 'web', effort: c.kind === 'founder' ? 'high' : 'medium', maxTokens: 16000,
+          ...(c.kind === 'client'
+            ? { tools: toolsFor(t.room), exec: (n: string, i: Row) => runTool(c.en, 'web', n, i) }
+            : { tools: FOUNDER_TOOLS, exec: (n: string, i: Row) => founderTool(c.uid, n, i), stamped: true }),
+          effort: c.kind === 'founder' ? 'high' : 'medium', maxTokens: 16000,
           onDelta: x => out({ t: 'd', x }),
         })
         if (r.refused) out({ t: 'refused', x: 'I can’t help with that one. Could you put it another way?' })
@@ -678,7 +779,38 @@ async function telegramUpdate(u: Row) {
   if (m.chat.type === 'group' || m.chat.type === 'supergroup') return groupMessage(m)
 }
 
+// The founder's own Telegram: master Lumi, one dated thread per Riyadh day, no client records.
+async function founderDayThread(uid: string) {
+  const today = localNow(TZ).date
+  const find = () => db.from('maktoub_companion_threads').select('*').eq('founder_uid', uid).eq('room', 'founder_tg').eq('period_start', today).maybeSingle()
+  const { data: found } = await find()
+  if (found) return found as Row
+  const { data, error } = await db.from('maktoub_companion_threads').insert({ owner: 'founder', room: 'founder_tg', founder_uid: uid, period_start: today, title: `Telegram · ${today}` }).select('*').single()
+  if (error) { const { data: again } = await find(); if (again) return again as Row; throw error }
+  return data as Row
+}
+async function founderMessage(m: Row) {
+  const chatId = m.chat.id, text = typeof m.text === 'string' ? m.text.trim() : ''
+  const uid = await config('lumi_founder_uid')
+  if (!uid) { await sayTo(chatId, 'I can’t find your founder account yet. Please ask for the Lumi master migration to be applied.'); return }
+  if (!text) { await sayTo(chatId, 'I can only read text messages for now.'); return }
+  if (/^\/start\s+[0-9a-f]{32}$/i.test(text)) { await sayTo(chatId, 'This is your own Telegram, so I already know you as the founder. To try the client experience, connect from a different Telegram account.'); return }
+  if (/^\/(start|help)\b/i.test(text)) { await sayTo(chatId, 'Hello. I’m your Lumi, here as well as on the web. Talk to me about anything. Each day here becomes its own conversation on your Lumi page and calendar. Client details stay on the web page.'); return }
+  if (await limited('cmp-h:f:' + uid, 200, 3600)) { await sayTo(chatId, 'That is a lot for one hour. Let’s pause for a moment.'); return }
+  const t = await founderDayThread(uid)
+  const { data: dup } = await db.from('maktoub_companion_messages').select('id').eq('thread_id', t.id).eq('tg_message_id', m.message_id).maybeSingle()
+  if (dup) return
+  lumiTg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
+  try {
+    const r = await runTurn(t, [{ type: 'text', text: FOUNDER_SYSTEM }, { type: 'text', text: MASTER_TELEGRAM }], text.slice(0, MAX_TEXT), {
+      tools: FOUNDER_TG_TOOLS, exec: (n, i) => founderTool(uid, n, i), stamped: true, tgMessageId: m.message_id, effort: 'medium', maxTokens: 4000,
+    })
+    await sayTo(chatId, r.refused ? 'I can’t help with that one. Could you put it another way?' : r.text || '…')
+  } catch (e) { await sayTo(chatId, modelErrorText(e)) }
+}
+
 async function privateMessage(m: Row) {
+  if (String(m.from.id) === String(FOUNDER_CHAT)) return founderMessage(m)
   const chatId = m.chat.id, text = typeof m.text === 'string' ? m.text.trim() : ''
   const startCode = /^\/start\s+([0-9a-f]{32})$/i.exec(text)?.[1]
   if (startCode) {
@@ -737,7 +869,7 @@ async function privateMessage(m: Row) {
   lumiTg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
   try {
     const r = await runTurn(t, [{ type: 'text', text: clientSystem(en!.addressed_as) }, { type: 'text', text: t.context_snapshot }], text.slice(0, MAX_TEXT), {
-      en: en!, source: 'telegram', tgMessageId: m.message_id, effort: 'medium', maxTokens: 4000,
+      tools: toolsFor('telegram'), exec: (n, i) => runTool(en!, 'telegram', n, i), tgMessageId: m.message_id, effort: 'medium', maxTokens: 4000,
     })
     await sayTo(chatId, r.refused ? 'I can’t help with that one. Could you put it another way?' : r.text || 'I’ve noted that.')
   } catch (e) { await sayTo(chatId, modelErrorText(e)) }
@@ -779,7 +911,7 @@ async function groupMessage(m: Row) {
   lumiTg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
   try {
     const r = await runTurn(t, [{ type: 'text', text: clientSystem(en!.addressed_as) + GROUP_ADDENDUM }, { type: 'text', text: t.context_snapshot }], clean.slice(0, MAX_TEXT) || '(no text)', {
-      en: en!, source: 'group', speaker, labels: { client: firstName(en!), founder: 'Founder' }, tgMessageId: m.message_id, effort: 'medium', maxTokens: 4000,
+      tools: toolsFor('group'), exec: (n, i) => runTool(en!, 'group', n, i), speaker, labels: { client: firstName(en!), founder: 'Founder' }, tgMessageId: m.message_id, effort: 'medium', maxTokens: 4000,
     })
     if (!r.refused && r.text) await sayTo(chatId, r.text, { reply_parameters: { message_id: m.message_id } })
   } catch (e) { await sayTo(chatId, modelErrorText(e)) }
@@ -918,6 +1050,29 @@ async function handle(c: Caller, body: Row, origin: string, req: Request, ip: st
     return json({ connected: true }, 200, origin)
   }
 
+  // ----- founder: calendar of conversations (which conversations happened on which day, Riyadh time) -----
+  if (c.kind === 'founder' && action === 'calendar') {
+    const ok = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+    if (!ok(body.from) || !ok(body.to)) throw new HttpError(400, 'Choose a month.')
+    const { data: threads } = await db.from('maktoub_companion_threads').select('id,title,room,created_at').eq('owner', 'founder').eq('founder_uid', c.uid).limit(1000)
+    if (!threads?.length) return json({ days: [] }, 200, origin)
+    const { data: msgs, error } = await db.from('maktoub_companion_messages').select('thread_id,created_at')
+      .in('thread_id', threads.map(t => t.id)).neq('text', '')
+      .gte('created_at', new Date(Date.parse(body.from + 'T00:00:00+03:00')).toISOString())
+      .lt('created_at', new Date(Date.parse(addDays(body.to, 1) + 'T00:00:00+03:00')).toISOString())
+      .order('created_at').limit(5000)
+    if (error) throw error
+    const seen = new Map<string, Row>()
+    for (const m of msgs || []) {
+      const day = localNow(TZ, new Date(m.created_at)).date, key = m.thread_id + day
+      const e = seen.get(key)
+      if (e) { e.count++; e.last_at = m.created_at; continue }
+      const t = threads.find(x => x.id === m.thread_id)!
+      seen.set(key, { day, thread_id: t.id, title: t.title, room: t.room, first_at: m.created_at, last_at: m.created_at, count: 1 })
+    }
+    return json({ days: [...seen.values()] }, 200, origin)
+  }
+
   // ----- conversations -----
   if (action === 'open') {
     let row: Row
@@ -947,7 +1102,7 @@ async function handle(c: Caller, body: Row, origin: string, req: Request, ip: st
 
   if (action === 'send') {
     const t = await ownThread(c, body.thread_id)
-    if (t.room === 'telegram' || t.room === 'group') throw new HttpError(409, 'Telegram conversations continue in Telegram.')
+    if (['telegram', 'group', 'founder_tg'].includes(t.room)) throw new HttpError(409, 'Telegram conversations continue in Telegram.')
     const text = str(body.text, MAX_TEXT)
     if (!text) throw new HttpError(400, 'Write something first.')
     const [hour, day] = c.kind === 'founder' ? [200, 1500] : [40, 150]
