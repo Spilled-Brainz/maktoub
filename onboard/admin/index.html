@@ -51,7 +51,7 @@ button.s{padding:5px 9px;margin:4px 6px 0 0}
 <main>
   <section id="auth" hidden class="card" style="max-width:420px">
     <h2>Founder sign-in</h2>
-    <form id="signin"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required><button class="b" id="linkBtn">Email me a sign-in link</button><details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">Use a password instead</summary><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><button class="b">Sign in with password</button></details></form>
+    <form id="signin"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><button class="b">Sign in</button><p style="font-size:13px;color:var(--muted);margin:14px 0 0">This device stays signed in. Forgot or never set a password? <button type="button" class="b g s" id="linkBtn">Email me a link</button></p></form>
     <p class="msg" id="authMsg"></p>
     <p style="font-size:13px;color:var(--muted)">Prefer an email link? Sign in at <a href="/login/">/login/</a> in this tab, then return here.</p>
   </section>
@@ -297,13 +297,14 @@ const sendLink = async email => {
   await auth('otp?redirect_to=' + encodeURIComponent('https://maktoub.app/login/'), { email, create_user: false });
 };
 const LINK_SENT = 'Check your email and open the newest link from Maktoub. It brings you straight back here, and this device stays signed in.';
+$('linkBtn').onclick = async () => {
+  if (!$('em').checkValidity()) { say('authMsg', 'Enter your email first.', true); return; }
+  say('authMsg', 'Sending your link…');
+  try { await sendLink($('em').value.trim()); say('authMsg', LINK_SENT + ' Once in, you can set a password in Lumi.'); } catch (err) { say('authMsg', err.message, true); }
+};
 $('signin').onsubmit = async e => {
   e.preventDefault();
-  if (!$('pw').value) {
-    say('authMsg', 'Sending your link…');
-    try { await sendLink($('em').value.trim()); say('authMsg', LINK_SENT); } catch (err) { say('authMsg', err.message, true); }
-    return;
-  }
+  if (!$('pw').value) { say('authMsg', 'Enter your password, or use “Email me a link” below.', true); return; }
   say('authMsg', 'Signing in…');
   try { saveSession(await auth('token?grant_type=password', { email: $('em').value.trim(), password: $('pw').value })); $('pw').value = ''; await start(); }
   catch (err) { say('authMsg', err.message, true); }

@@ -151,6 +151,5 @@ Share the website event section for interest registration. Event leads appear in
 
 ## Founder sign-in by email link (added 1 December 2026)
 
-- `/lumi/`, `/ready/admin/` and `/onboard/admin/` open with "Email me a sign-in link". Supabase allows only `https://maktoub.app/login/` as the redirect, so the link lands there; `/login/` sees the `maktoub_after_login` note the page left (path plus time, valid one hour, allowlisted to those three paths) and sends the founder straight back, signed in. Links are only sent to existing accounts (`create_user: false`).
+- `/lumi/`, `/ready/admin/` and `/onboard/admin/` sign in with email and password (founder decision, 1 Dec 2026). "Forgot or never set a password? Email me a link" is the fallback; the founder sets or changes the password at the bottom of the left panel on `/lumi/`. Supabase allows only `https://maktoub.app/login/` as the redirect, so the link lands there; `/login/` sees the `maktoub_after_login` note the page left (path plus time, valid one hour, allowlisted to those three paths) and sends the founder straight back, signed in. Links are only sent to existing accounts (`create_user: false`).
 - The founder session is now kept in localStorage, so it survives new tabs and restarts on that device until "Sign out". Before refreshing, each page re-reads the newest stored session so two open tabs never reuse a refresh token. On a shared or borrowed device, sign out afterwards.
-- The password still works under "Use a password instead".
