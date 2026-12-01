@@ -289,6 +289,29 @@ const MASTER_WEB = `You are the founder's master Lumi. When the conversation tur
 
 const MASTER_TELEGRAM = `You are the founder's master Lumi, talking with them on Telegram. Keep replies short enough to read comfortably on a phone, in plain text without formatting. Each message starts with its date and time in Riyadh. You can look back at your earlier conversations with the founder with my_conversations. You cannot open client records or check-ins here: if the founder asks about a specific client's details, say warmly that client details stay on the Lumi web page, because Telegram keeps its own copy of every chat. You can still think with them about the business in general.`
 
+// The founder's own voice lives in the database (maktoub_lumi_voice), never in this public repository:
+// core_doctrine (the Lumi doctrine), founder_manifestation (her personal register), founder_anchor (dated context
+// and her own visualisation). Edits there take effect within five minutes, without a redeploy.
+const MANIFEST_FRAME = `# Your personal register with the founder
+
+What follows is how you speak with her about her own life: desire, vision, faith, body, money, beauty, fear and becoming. Use it whenever she brings herself. When she is working on clients, the business or operations, stay in the analytical register above and bring this layer in only where it is genuinely alive.
+
+`
+let voiceCache: { at: number; v: Record<string, string> } | null = null
+async function founderVoice() {
+  if (voiceCache && Date.now() - voiceCache.at < 300e3) return voiceCache.v
+  const { data, error } = await db.from('maktoub_lumi_voice').select('key,body')
+  if (error) { console.error('voice load failed', error.message); return voiceCache?.v || {} }
+  voiceCache = { at: Date.now(), v: Object.fromEntries((data || []).map(r => [r.key, r.body])) }
+  return voiceCache.v
+}
+// Most stable first so the prefix caches: doctrine, founder register, personal voice, anchor, then the room.
+async function founderSystem(room: string, snapshot?: string | null) {
+  const v = await founderVoice()
+  return [v.core_doctrine, FOUNDER_SYSTEM, v.founder_manifestation ? MANIFEST_FRAME + v.founder_manifestation : '', v.founder_anchor, room, snapshot || '']
+    .filter(Boolean).map(text => ({ type: 'text' as const, text }))
+}
+
 const GROUP_ADDENDUM = `
 
 You are in a Telegram group with this client and the founder of Maktoub. Each message is labelled with who wrote it. Speak to both naturally and briefly. The client knows the founder reads this group. Never reveal anything from the client's private conversations with you, and never mention assessment scores.`
@@ -606,9 +629,9 @@ const modelErrorText = (e: unknown) => {
   if (e instanceof HttpError) return e.message
   return status === 429 || status === 529 ? 'Lumi is busy for a moment. Please try again shortly.' : 'The reply did not come through. Please try again.'
 }
-function systemFor(c: Caller, t: Row) {
-  const base = c.kind === 'founder' ? [FOUNDER_SYSTEM, MASTER_WEB] : [clientSystem(c.en.addressed_as)]
-  return [...base.map(text => ({ type: 'text' as const, text })), ...(t.context_snapshot ? [{ type: 'text' as const, text: t.context_snapshot }] : [])]
+async function systemFor(c: Caller, t: Row) {
+  if (c.kind === 'founder') return founderSystem(MASTER_WEB, t.context_snapshot)
+  return [{ type: 'text' as const, text: clientSystem(c.en.addressed_as) }, ...(t.context_snapshot ? [{ type: 'text' as const, text: t.context_snapshot }] : [])]
 }
 
 // Web: stream the reply as NDJSON lines.
@@ -619,7 +642,7 @@ function streamTurn(c: Caller, t: Row, text: string, origin: string) {
     async start(ctl) {
       const out = (o: unknown) => ctl.enqueue(enc.encode(JSON.stringify(o) + '\n'))
       try {
-        const r = await runTurn(t, systemFor(c, t), text, {
+        const r = await runTurn(t, await systemFor(c, t), text, {
           ...(c.kind === 'client'
             ? { tools: toolsFor(t.room), exec: (n: string, i: Row) => runTool(c.en, 'web', n, i) }
             : { tools: FOUNDER_TOOLS, exec: (n: string, i: Row) => founderTool(c.uid, n, i), stamped: true }),
@@ -802,7 +825,7 @@ async function founderMessage(m: Row) {
   if (dup) return
   lumiTg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
   try {
-    const r = await runTurn(t, [{ type: 'text', text: FOUNDER_SYSTEM }, { type: 'text', text: MASTER_TELEGRAM }], text.slice(0, MAX_TEXT), {
+    const r = await runTurn(t, await founderSystem(MASTER_TELEGRAM), text.slice(0, MAX_TEXT), {
       tools: FOUNDER_TG_TOOLS, exec: (n, i) => founderTool(uid, n, i), stamped: true, tgMessageId: m.message_id, effort: 'medium', maxTokens: 4000,
     })
     await sayTo(chatId, r.refused ? 'I can’t help with that one. Could you put it another way?' : r.text || '…')

@@ -169,3 +169,7 @@ Share the website event section for interest registration. Event leads appear in
 - **Calendar** on `/lumi/` is a month view, Sunday first. It shows which conversations happened on which day, by start time and type (private, about a client, Telegram). Clicking one opens it at that day. The calendar stays inside Lumi; nothing is written to Google Calendar.
 - Because the founder's own Telegram always reaches master Lumi, testing the client experience on Telegram needs a different Telegram account.
 - Live since 1 Dec 2026: migration `lumi_master` and `maktoub-companion` v7.
+
+## The founder's Lumi voice (added 1 December 2026)
+
+The founder's master Lumi (web and Telegram, founder rooms only) speaks in a personal register that lives in the private table `maktoub_lumi_voice`, never in this repository, because the repository is public. Three rows are read: `core_doctrine` (how Lumi holds every conversation), `founder_manifestation` (the founder's personal register for desire, vision, faith, body, money and becoming) and `founder_anchor` (dated context and the founder's own visualisation, meant to be revised). The function stacks them around the analytical founder prompt and caches them for five minutes, so editing a row in the Supabase table editor changes Lumi's voice within five minutes, with no redeploy. Clients never receive any of this text. If the table is empty or unreadable, Lumi falls back to the analytical founder prompt alone.
