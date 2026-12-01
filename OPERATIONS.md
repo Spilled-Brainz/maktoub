@@ -153,3 +153,19 @@ Share the website event section for interest registration. Event leads appear in
 
 - `/lumi/`, `/ready/admin/` and `/onboard/admin/` sign in with email and password (founder decision, 1 Dec 2026). "Forgot or never set a password? Email me a link" is the fallback; the founder sets or changes the password at the bottom of the left panel on `/lumi/`. Supabase allows only `https://maktoub.app/login/` as the redirect, so the link lands there; `/login/` sees the `maktoub_after_login` note the page left (path plus time, valid one hour, allowlisted to those three paths) and sends the founder straight back, signed in. Links are only sent to existing accounts (`create_user: false`).
 - The founder session is now kept in localStorage, so it survives new tabs and restarts on that device until "Sign out". Before refreshing, each page re-reads the newest stored session so two open tabs never reuse a refresh token. On a shared or borrowed device, sign out afterwards.
+- 1 Dec 2026: the founder bot token was saved as `Maktoub_Telegram_Bot_Token` (mixed case). Secret names are case-sensitive, so `maktoub-notify` and `maktoub-companion`, which look for `MAKTOUB_TELEGRAM_BOT_TOKEN`, could not see it; only `maktoub-programme` found it, by scanning for any token-shaped secret. The same token is now also saved as `MAKTOUB_TELEGRAM_BOT_TOKEN`. Keep it under that exact name, because with the Lumi bot token also present, a token-shaped scan could pick the wrong bot.
+- 1 Dec 2026: the founder account dee@deenaal.com had no usable password, so the founder was given a temporary one and asked to replace it under "Set a password" on `/lumi/`. The Lumi bot (@LumiLovesDandonbot) is connected.
+
+## Master Lumi and the conversation calendar (added 1 December 2026)
+
+- The founder's Lumi is now a master Lumi. On the web (`/lumi/`) it has three tools:
+  - `clients_overview`: every current client's last week of check-ins, flags, wins and passed-on notes, plus their latest approved summary. First names only.
+  - `open_client`: one client's full record, identifiers stripped. Logged as `lumi_record_read` with `via: master`.
+  - `my_conversations`: searches the founder's own earlier conversations.
+  It uses the client tools only when the founder asks about clients or the business.
+- On Telegram, the founder messages @LumiLovesDandonbot from their own account (recognised by `MAKTOUB_TELEGRAM_CHAT_ID`, default 970663486). Each Riyadh day becomes one thread in room `founder_tg`, shown read-only on `/lumi/`. The founder account is set in `maktoub_internal_config.lumi_founder_uid` (dee@deenaal.com).
+- On Telegram, master Lumi never opens client records or check-ins. Telegram keeps a copy of every chat, and clients were promised their data goes only to Maktoub's database and Anthropic. Only `my_conversations` is available there.
+- Every founder message reaches Lumi with its Riyadh date and time, so Lumi knows when things were said. On the page, each message shows its time, day separators mark new days, and the conversation list shows when each one started. Clients see the times too.
+- **Calendar** on `/lumi/` is a month view, Sunday first. It shows which conversations happened on which day, by start time and type (private, about a client, Telegram). Clicking one opens it at that day. The calendar stays inside Lumi; nothing is written to Google Calendar.
+- Because the founder's own Telegram always reaches master Lumi, testing the client experience on Telegram needs a different Telegram account.
+- Live since 1 Dec 2026: migration `lumi_master` and `maktoub-companion` v7.
