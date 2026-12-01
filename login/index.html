@@ -162,7 +162,10 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.query
   sessionStorage.removeItem('maktoub_session');history.replaceState(null,'',location.pathname);showAuth();
   msg('This sign-in link has expired or has already been used. Enter your email to request a fresh link.');return;
  }
- if(hash.get('access_token')){history.replaceState(null,'',location.pathname);await signedIn({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_in:Number(hash.get('expires_in')||3600),user:await fetch(BASE+'/auth/v1/user',{headers:{apikey:KEY,Authorization:'Bearer '+hash.get('access_token')}}).then(r=>r.json())});return}
+ if(hash.get('access_token')){history.replaceState(null,'',location.pathname);
+  {const back=(()=>{try{const v=JSON.parse(localStorage.getItem('maktoub_after_login')||'null');localStorage.removeItem('maktoub_after_login');return v}catch(e){return null}})();
+   if(back&&['/lumi/','/ready/admin/','/onboard/admin/'].includes(back.path)&&Date.now()-back.at<3600e3){const v=JSON.stringify({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(hash.get('expires_in')||3600)});try{localStorage.setItem('maktoub_session',v)}catch(e){}sessionStorage.setItem('maktoub_session',v);location.replace(back.path);return}}
+ await signedIn({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_in:Number(hash.get('expires_in')||3600),user:await fetch(BASE+'/auth/v1/user',{headers:{apikey:KEY,Authorization:'Bearer '+hash.get('access_token')}}).then(r=>r.json())});return}
  const saved=JSON.parse(sessionStorage.getItem('maktoub_session')||'null');
  if(saved?.access_token){
   if(!saved.expires_at||saved.expires_at<=Math.floor(Date.now()/1000)+60){
