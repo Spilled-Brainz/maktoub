@@ -18,10 +18,11 @@
 <section id="auth" class="c-card-wrap" hidden>
   <form class="c-card" id="signin">
     <h2>Lumi.</h2>
-    <p style="color:var(--muted);margin:0">Founder sign-in. Conversations here are yours alone.</p>
+    <p style="color:var(--muted);margin:0">Founder sign-in. This device stays signed in until you sign out.</p>
     <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
-    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
     <button class="c-btn">Sign in</button>
+    <p style="font-size:13px;color:var(--muted);margin:14px 0 0">Forgot or never set a password? <button type="button" class="c-link" id="linkBtn">Email me a link</button></p>
     <p class="c-msgline" id="authMsg"></p>
   </form>
 </section>
@@ -36,6 +37,12 @@
     </div>
     <div class="c-threads" id="threads"></div>
     <div class="c-side-foot" id="botBox" hidden></div>
+    <details class="c-side-foot"><summary style="cursor:pointer">Set a password</summary>
+      <input id="pw1" type="password" autocomplete="new-password" placeholder="New password (10+ characters)" style="width:100%;margin-top:8px;border:1px solid var(--line);padding:8px;background:var(--white)">
+      <input id="pw2" type="password" autocomplete="new-password" placeholder="Same again" style="width:100%;margin-top:6px;border:1px solid var(--line);padding:8px;background:var(--white)">
+      <button class="c-btn ghost" id="pwSave" type="button" style="margin-top:8px;width:100%">Save password</button>
+      <p id="pwMsg" style="margin:6px 0 0"></p>
+    </details>
     <div class="c-side-foot">Private rooms carry no client data. A client room reads that client’s record once, without name, email, phone or birth date, and notes the read in their audit trail.</div>
   </aside>
   <main class="c-main">
@@ -61,14 +68,17 @@ const API = BASE + '/functions/v1/maktoub-companion';
 const $ = id => document.getElementById(id), el = MaktoubChat.el;
 let session = null, clients = [];
 
-// Same founder session as the consoles (kept for this tab only).
-function readSession() { try { return JSON.parse(sessionStorage.getItem('maktoub_session') || 'null'); } catch (_) { return null; } }
-function saveSession(s) { session = { ...s, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600) }; sessionStorage.setItem('maktoub_session', JSON.stringify(session)); }
+// Same founder session as the consoles.
+// The founder stays signed in on this device (localStorage) until signing out; the email link is the way in.
+function readSession() { try { return JSON.parse(localStorage.getItem('maktoub_session') || sessionStorage.getItem('maktoub_session') || 'null'); } catch (_) { try { return JSON.parse(sessionStorage.getItem('maktoub_session') || 'null'); } catch (__) { return null; } } }
+function saveSession(s) { session = { ...s, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600) }; const v = JSON.stringify(session); try { localStorage.setItem('maktoub_session', v); } catch (_) {} sessionStorage.setItem('maktoub_session', v); }
 async function auth(path, body) {
   const r = await fetch(BASE + '/auth/v1/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.msg || 'Sign-in failed'); return j;
 }
 async function fresh() {
+  // Another tab may already have refreshed the session: use the newest one so refresh tokens are never reused.
+  const latest = readSession(); if (latest?.access_token && session && (latest.expires_at || 0) > (session.expires_at || 0)) session = latest;
   if (session && session.expires_at - 60 < Date.now() / 1000 && session.refresh_token) saveSession(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }));
   return session.access_token;
 }
@@ -78,7 +88,7 @@ async function call(action, extra) {
   if (r.status === 401) { signOut(); throw new Error('Please sign in again.'); }
   if (!r.ok) throw new Error(j.error || 'Request failed'); return j;
 }
-function signOut() { sessionStorage.removeItem('maktoub_session'); session = null; $('app').hidden = true; $('links').hidden = true; $('auth').hidden = false; }
+function signOut() { sessionStorage.removeItem('maktoub_session'); try { localStorage.removeItem('maktoub_session'); } catch (_) {} session = null; $('app').hidden = true; $('links').hidden = true; $('auth').hidden = false; }
 
 const nameOf = id => (clients.find(c => c.id === id) || {}).name || 'Client';
 let bot = null;
@@ -193,8 +203,33 @@ async function start() {
   else if (j.threads.length) await chat.open(j.threads[0].id); else chat.idle();
 }
 
+const sendLink = async email => {
+  // Only /login/ is an allowed redirect in Supabase Auth, so the link lands there and /login/ brings the founder back here.
+  try { localStorage.setItem('maktoub_after_login', JSON.stringify({ path: location.pathname, at: Date.now() })); } catch (_) {}
+  await auth('otp?redirect_to=' + encodeURIComponent('https://maktoub.app/login/'), { email, create_user: false });
+};
+const LINK_SENT = 'Check your email and open the newest link from Maktoub. It brings you straight back here, and this device stays signed in.';
+$('linkBtn').onclick = async () => {
+  const m = $('authMsg'); m.className = 'c-msgline';
+  if (!$('em').checkValidity()) { m.textContent = 'Enter your email first.'; m.className = 'c-msgline e'; return; }
+  try { m.textContent = 'Sending your link…'; await sendLink($('em').value.trim()); m.textContent = LINK_SENT + ' Then set a password at the bottom of the left panel.'; }
+  catch (err) { m.textContent = err.message; m.className = 'c-msgline e'; }
+};
+// Set or change the founder's password once signed in (Supabase Auth, the signed-in user's own account).
+$('pwSave').onclick = async () => {
+  const a = $('pw1').value, b = $('pw2').value, m = $('pwMsg');
+  if (a.length < 10) { m.textContent = 'Use at least 10 characters.'; return; }
+  if (a !== b) { m.textContent = 'The two passwords do not match.'; return; }
+  $('pwSave').disabled = true; m.textContent = 'Saving…';
+  try {
+    const r = await fetch(BASE + '/auth/v1/user', { method: 'PUT', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + await fresh() }, body: JSON.stringify({ password: a }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || 'Could not save the password.');
+    $('pw1').value = $('pw2').value = ''; m.textContent = 'Saved. Next time, sign in with your email and this password.';
+  } catch (e) { m.textContent = e.message; } finally { $('pwSave').disabled = false; }
+};
 $('signin').onsubmit = async e => {
-  e.preventDefault(); $('authMsg').textContent = '';
+  e.preventDefault(); $('authMsg').textContent = ''; $('authMsg').className = 'c-msgline';
+  if (!$('pw').value) { $('authMsg').textContent = 'Enter your password, or use “Email me a link” below.'; $('authMsg').className = 'c-msgline e'; return; }
   try { saveSession(await auth('token?grant_type=password', { email: $('em').value.trim(), password: $('pw').value })); $('pw').value = ''; await start(); }
   catch (err) { $('authMsg').textContent = err.message; $('authMsg').className = 'c-msgline e'; }
 };

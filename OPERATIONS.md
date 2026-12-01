@@ -148,3 +148,8 @@ Share the website event section for interest registration. Event leads appear in
 - First set on mm-mohammed, extended tier: SAR 5,000 after signing, SAR 5,000 due 1 January 2027. Paying in full is pre-selected and shown as the recommended card; two transfers is a quieter secondary choice.
 - 28 Nov 2026: mm-mohammed now offers only the extended option (SAR 10,000); the standard tier's custom proposal content was merged into it, his enrolment moved to extended, and the agreement is `MM-AGREEMENT-MA-2026-11-v10` (v9 with the standard option removed).
 - `maktoub-programme` v8 deployed 28 Nov 2026 (also ships the assessments code that was waiting for a redeploy).
+
+## Founder sign-in by email link (added 1 December 2026)
+
+- `/lumi/`, `/ready/admin/` and `/onboard/admin/` sign in with email and password (founder decision, 1 Dec 2026). "Forgot or never set a password? Email me a link" is the fallback; the founder sets or changes the password at the bottom of the left panel on `/lumi/`. Supabase allows only `https://maktoub.app/login/` as the redirect, so the link lands there; `/login/` sees the `maktoub_after_login` note the page left (path plus time, valid one hour, allowlisted to those three paths) and sends the founder straight back, signed in. Links are only sent to existing accounts (`create_user: false`).
+- The founder session is now kept in localStorage, so it survives new tabs and restarts on that device until "Sign out". Before refreshing, each page re-reads the newest stored session so two open tabs never reuse a refresh token. On a shared or borrowed device, sign out afterwards.
