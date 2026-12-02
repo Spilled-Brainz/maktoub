@@ -68,6 +68,7 @@ section.step{animation:in .4s var(--ease)}
 .night{background:var(--night);color:var(--white)}.night .muted{color:var(--grey)}
 .principle{color:#7C95FF;font-size:clamp(38px,7vw,80px);font-weight:500;line-height:.98;letter-spacing:-.035em;margin:22px 0 30px;max-width:15ch}
 .principle .soft{color:#E4E7B8}
+.principle.long{font-size:clamp(25px,4.4vw,44px);line-height:1.14;letter-spacing:-.02em;max-width:24ch}
 .principle .uline path{stroke:#8FA6FF}
 /* rotating quotes */
 .qrot{margin:0;flex:1 1 260px;max-width:46ch;text-align:right;min-height:64px;transition:opacity .6s var(--ease)}
@@ -333,9 +334,9 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
 
    <div class="night grain">
     <div class="wrap">
-      <p class="label muted">The principle</p>
-      <p class="principle"><span class="soft">The programme provides the support.</span> Your <span class="u">commitment<svg class="uline" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M1 12.4C30 6 64 10 99 3.6"/><path pathLength="100" d="M10 18.4C40 13.2 70 15.6 90 11.6"/></svg></span> drives the progress.</p>
-      <p class="muted" style="max-width:52ch;font-size:16px">Progress depends on your participation, consistency, circumstances and appropriate professional guidance. No result is guaranteed. Effort is expected, and it is met with structure.</p>
+      <p class="label muted" id="prinLabel">The principle</p>
+      <p class="principle" id="prinText"><span class="soft">The programme provides the support.</span> Your <span class="u">commitment<svg class="uline" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M1 12.4C30 6 64 10 99 3.6"/><path pathLength="100" d="M10 18.4C40 13.2 70 15.6 90 11.6"/></svg></span> drives the progress.</p>
+      <p class="muted" id="prinNote" style="max-width:52ch;font-size:16px">Progress depends on your participation, consistency, circumstances and appropriate professional guidance. No result is guaranteed. Effort is expected, and it is met with structure.</p>
     </div>
    </div>
 
@@ -888,7 +889,7 @@ function apply(v, goTo) {
     $('ill1').textContent = 'Your reading'; $('ill2').textContent = 'The right introduction';
     renderTiers(v);
   }
-  const cu = (v.tiers || []).find(t => t.steps || t.built || t.bounds || t.hero) || {};
+  const cu = (v.tiers || []).find(t => t.steps || t.built || t.bounds || t.hero || t.principle) || {};
   if (cu.hero) { $('heroLead').textContent = cu.hero[0]; $('heroSub').textContent = cu.hero[1]; }
   if (cu.title) $('heroWord').firstChild.nodeValue = cu.title;
   if (cu.page_label) { $('propLabel').textContent = cu.page_label; document.title = cu.page_label + ' | Maktoub'; }
@@ -899,6 +900,11 @@ function apply(v, goTo) {
   }));
   if (cu.built && mm) $('mmBuilt').replaceChildren(...cu.built.map(x => el('li', null, x)));
   if (cu.notice) $('mmNotice').textContent = cu.notice;
+  if (cu.principle) { // a client's own intention in place of the standard principle
+    const pr = cu.principle, t = $('prinText'), soft = el('span', 'soft', pr.soft);
+    $('prinLabel').textContent = pr.label; t.classList.add('long'); t.replaceChildren(soft, ' ' + pr.strong);
+    $('prinNote').hidden = !pr.note; if (pr.note) $('prinNote').textContent = pr.note;
+  }
   if (cu.ill) { $('ill1').textContent = cu.ill[0]; $('ill2').textContent = cu.ill[1]; if (cu.ill[2]) $('ill3').textContent = cu.ill[2]; }
   if (cu.voice_prompt) {
     $('voiceQuote').textContent = '“' + cu.voice_prompt + '”'; $('recLen').textContent = 'About two minutes · any language'; $('recPrompts').hidden = true;
