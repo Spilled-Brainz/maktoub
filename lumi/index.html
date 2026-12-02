@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maktoub · Lumi</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4f1ea">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&family=Noto+Sans+Arabic:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/lumi/chat.css">
+</head>
+<body>
+<header class="c-top">
+  <span><button class="c-menu c-btn ghost" id="menu" type="button" aria-label="Conversations">☰</button>
+  <a class="c-brand" href="/lumi/">MAKTOUB<small>Lumi</small></a></span>
+  <nav class="c-links" id="links" hidden><a href="/ready/admin/">Programmes</a><a href="/onboard/admin/">Onboarding</a><button type="button" id="signOut">Sign out</button></nav>
+</header>
+
+<section id="auth" class="c-card-wrap" hidden>
+  <form class="c-card" id="signin">
+    <h2>Lumi.</h2>
+    <p style="color:var(--muted);margin:0">Founder sign-in. This device stays signed in until you sign out.</p>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+    <button class="c-btn">Sign in</button>
+    <p style="font-size:13px;color:var(--muted);margin:14px 0 0">Forgot or never set a password? <button type="button" class="c-link" id="linkBtn">Email me a link</button></p>
+    <p class="c-msgline" id="authMsg"></p>
+  </form>
+</section>
+
+<div class="c-shell" id="app" hidden>
+  <aside class="c-side" id="side">
+    <div class="c-new">
+      <button class="c-btn" id="newPrivate" type="button">New private conversation</button>
+      <button class="c-btn ghost" id="showCalendar" type="button">Calendar</button>
+      <button class="c-btn ghost" id="showCheckins" type="button">Client check-ins</button>
+      <select id="client" aria-label="Choose a client"><option value="">Think about a client…</option></select>
+      <button class="c-btn ghost" id="newClient" type="button" disabled>Open with their record</button>
+    </div>
+    <div class="c-threads" id="threads"></div>
+    <div class="c-side-foot" id="botBox" hidden></div>
+    <details class="c-side-foot"><summary style="cursor:pointer">Set a password</summary>
+      <input id="pw1" type="password" autocomplete="new-password" placeholder="New password (10+ characters)" style="width:100%;margin-top:8px;border:1px solid var(--line);padding:8px;background:var(--white)">
+      <input id="pw2" type="password" autocomplete="new-password" placeholder="Same again" style="width:100%;margin-top:6px;border:1px solid var(--line);padding:8px;background:var(--white)">
+      <button class="c-btn ghost" id="pwSave" type="button" style="margin-top:8px;width:100%">Save password</button>
+      <p id="pwMsg" style="margin:6px 0 0"></p>
+    </details>
+    <div class="c-side-foot">Private rooms carry no client data. A client room reads that client’s record once, without name, email, phone or birth date, and notes the read in their audit trail.</div>
+  </aside>
+  <main class="c-main">
+    <div class="c-head" id="head" hidden>
+      <h1 id="title"></h1>
+      <span><span class="c-meta" id="meta"></span><button type="button" id="del">Delete</button></span>
+    </div>
+    <div class="c-log" id="log"><div class="c-col" id="col"></div></div>
+    <div class="c-compose">
+      <p class="c-ro" id="ro" hidden>Read only.</p>
+      <form id="form" hidden><textarea id="input" rows="1" placeholder="Think out loud…" aria-label="Message" maxlength="8000"></textarea><button class="c-btn" id="sendBtn">Send</button></form>
+      <p class="c-hint" id="hint"></p>
+    </div>
+  </main>
+</div>
+
+<script src="/lumi/chat.js"></script>
+<script>
+(() => {
+'use strict';
+const BASE = 'https://pmjvpnqmklxxpswwvbmv.supabase.co', KEY = 'sb_publishable_1prLuRU6balRnnMUWkMTtA_KITZXKQe';
+const API = BASE + '/functions/v1/maktoub-companion';
+const $ = id => document.getElementById(id), el = MaktoubChat.el;
+let session = null, clients = [];
+
+// Same founder session as the consoles.
+// The founder stays signed in on this device (localStorage) until signing out; the email link is the way in.
+function readSession() { try { return JSON.parse(localStorage.getItem('maktoub_session') || sessionStorage.getItem('maktoub_session') || 'null'); } catch (_) { try { return JSON.parse(sessionStorage.getItem('maktoub_session') || 'null'); } catch (__) { return null; } } }
+function saveSession(s) { session = { ...s, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600) }; const v = JSON.stringify(session); try { localStorage.setItem('maktoub_session', v); } catch (_) {} sessionStorage.setItem('maktoub_session', v); }
+async function auth(path, body) {
+  const r = await fetch(BASE + '/auth/v1/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.msg || 'Sign-in failed'); return j;
+}
+async function fresh() {
+  // Another tab may already have refreshed the session: use the newest one so refresh tokens are never reused.
+  const latest = readSession(); if (latest?.access_token && session && (latest.expires_at || 0) > (session.expires_at || 0)) session = latest;
+  if (session && session.expires_at - 60 < Date.now() / 1000 && session.refresh_token) saveSession(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }));
+  return session.access_token;
+}
+const post = async extra => fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await fresh() }, body: JSON.stringify(extra) });
+async function call(action, extra) {
+  const r = await post({ action, ...extra }); const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { signOut(); throw new Error('Please sign in again.'); }
+  if (!r.ok) throw new Error(j.error || 'Request failed'); return j;
+}
+function signOut() { sessionStorage.removeItem('maktoub_session'); try { localStorage.removeItem('maktoub_session'); } catch (_) {} session = null; $('app').hidden = true; $('links').hidden = true; $('auth').hidden = false; }
+
+const nameOf = id => (clients.find(c => c.id === id) || {}).name || 'Client';
+let bot = null;
+const chat = MaktoubChat({
+  call, post,
+  label: t => t.room === 'client' ? ['Client', t.title] : t.room === 'founder_tg' ? ['Telegram', t.title] : ['Private', t.title],
+  readOnly: t => t.room === 'founder_tg',
+  onOpen: () => { if (location.hash) history.replaceState(null, '', location.pathname); },
+  empty: t => t.room === 'client'
+    ? { title: 'Their record is here.', body: ['Intake in their own words, the voice report as it stands, assessment scores and your private note. Identifiers removed.', 'Ask what you see, what you sense, how to hold the next session.'] }
+    : { title: 'Just you.', body: 'No client record is attached to this room. Think out loud.' },
+  idle: col => {
+    const e = el('div', 'c-empty'); e.append(el('h2', null, 'Where shall we begin?'), el('p', null, 'Open a private conversation, or choose a client to think with their record beside you.'));
+    col.append(e);
+  },
+});
+
+$('client').onchange = () => { $('newClient').disabled = !$('client').value; };
+$('newPrivate').onclick = () => chat.start({ room: 'private' }).catch(e => alert(e.message));
+$('newClient').onclick = () => {
+  const id = $('client').value; if (!id) return;
+  if (!confirm(`Open a conversation with ${nameOf(id)}’s record? The read is noted in their audit trail.`)) return;
+  chat.start({ room: 'client', enrolment_id: id }).then(() => { $('client').value = ''; $('newClient').disabled = true; }).catch(e => alert(e.message));
+};
+$('signOut').onclick = signOut;
+
+// ---------- client check-ins (and conversations they chose to share) ----------
+const fmtDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dash = v => v === null || v === undefined || v === '' ? '·' : String(v);
+const tag = (txt, cls) => el('span', 'c-tag' + (cls ? ' ' + cls : ''), txt);
+async function showCheckins() {
+  history.replaceState(null, '', '#checkins');
+  const col = chat.clear(); $('side').classList.remove('open');
+  const box = el('div', 'c-ov'); col.append(box);
+  box.append(el('h2', null, 'Check-ins'), el('p', null, 'What clients have told Lumi, as Lumi recorded it. Conversations appear only for clients who chose to share them; the group is always here.'));
+  let j; try { j = await call('checkins'); } catch (e) { box.append(el('p', null, e.message)); return; }
+  if (!j.clients.length) { box.append(el('p', null, 'No client has connected Lumi yet. Each client connects from the Lumi page in their portal.')); return; }
+  for (const c of j.clients) {
+    const card = el('section', 'c-client'), head = el('header'), tags = el('div', 'c-tags');
+    head.append(el('b', null, `${c.name} · ${c.reference}${c.test ? ' · TEST' : ''}`), tags);
+    tags.append(tag(c.stage.replace(/_/g, ' ')), tag(c.telegram ? 'Telegram' : 'no Telegram', c.telegram ? 'on' : ''), tag(c.group ? 'group' : 'no group', c.group ? 'on' : ''), tag(c.share ? 'sharing on' : 'private', c.share ? 'on' : ''));
+    if (c.telegram && c.nudges_on === false) tags.append(tag('paused', 'warn'));
+    card.append(head);
+    if (c.checkins.length) {
+      const wrap = el('div', 'c-scroll'), t = el('table', 'c-table'), hr = el('tr');
+      ['Day', 'Sleep', 'Trained', 'Food', 'Energy', 'Mood', 'Stress', 'Protocol', 'On their mind'].forEach(h => hr.append(el('th', null, h)));
+      const th = el('thead'); th.append(hr); t.append(th);
+      const tb = el('tbody'); t.append(tb);
+      for (const k of c.checkins) {
+        const tr = el('tr');
+        tr.append(el('td', null, fmtDay(k.day)), el('td', 'n', k.sleep_hours != null ? k.sleep_hours + 'h' + (k.sleep_quality ? ' · ' + k.sleep_quality : '') : '·'),
+          el('td', 'n', k.trained === true ? '✓' : k.trained === false ? '✗' : '·'), el('td', 'n', dash(k.nutrition && k.nutrition.replace('_', ' '))),
+          el('td', 'n', dash(k.energy)), el('td', 'n', dash(k.mood)), el('td', 'n', dash(k.stress)), el('td', 'n', dash(k.protocol_done)),
+          el('td', null, [k.on_mind, k.protocol_note, k.movement, k.nutrition_note].filter(Boolean).join(' · ') || '·'));
+        tb.append(tr);
+      }
+      wrap.append(t); card.append(wrap);
+    } else card.append(el('p', 'c-help', 'No check-ins in the last two weeks.'));
+    if (c.notes.length) { card.append(el('h4', null, 'Passed on and flagged')); c.notes.forEach(n => card.append(el('p', 'c-note' + (n.urgent ? ' urgent' : ''), (n.urgent ? 'Flagged: ' : '') + n.note + ' · ' + new Date(n.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })))); }
+    if (c.wins.length) { card.append(el('h4', null, 'Wins, in their words')); c.wins.forEach(w => card.append(el('blockquote', null, w.quote))); }
+    if (c.weekly.length) { card.append(el('h4', null, 'Weekly summaries they approved')); c.weekly.forEach(w => { const p = el('div', 'c-week'); p.append(el('small', null, fmtDay(w.week_start) + ' – ' + fmtDay(w.week_end)), document.createTextNode(w.summary)); card.append(p); }); }
+    const acts = el('div', 'c-actions');
+    const think = el('button', 'c-btn ghost', 'Think about them with Lumi'); think.type = 'button';
+    think.onclick = () => { if (confirm(`Open a conversation with ${c.name}’s record? The read is noted in their audit trail.`)) chat.start({ room: 'client', enrolment_id: c.id }).catch(e => alert(e.message)); };
+    acts.append(think);
+    if (c.share || c.group) {
+      const read = el('button', 'c-btn ghost', c.share ? 'Read their conversations' : 'Read the group'); read.type = 'button';
+      read.onclick = () => readConversations(c, card, read);
+      acts.append(read);
+    }
+    card.append(acts);
+    if (!c.group && c.telegram && bot && bot.username) card.append(el('p', 'c-help', `To open a group: create a Telegram group with ${c.name}, add @${bot.username}, then send /link ${c.reference} in the group.`));
+    box.append(card);
+  }
+}
+async function readConversations(c, card, btn) {
+  btn.disabled = true;
+  try {
+    const j = await call('client_conversations', { enrolment_id: c.id });
+    const wrap = el('div', 'c-conv');
+    if (!j.threads.length) wrap.append(el('p', 'c-help', 'Nothing here yet.'));
+    for (const t of j.threads) {
+      wrap.append(el('h5', null, t.title));
+      for (const m of t.messages) {
+        const who = m.role === 'assistant' ? 'Lumi' : m.speaker === 'founder' ? 'You' : c.name.split(' ')[0];
+        const p = el('p', 'c-note'); p.append(el('b', null, who + ': '), document.createTextNode(m.text)); wrap.append(p);
+      }
+    }
+    card.append(wrap); btn.remove();
+  } catch (e) { alert(e.message); btn.disabled = false; }
+}
+$('showCheckins').onclick = () => showCheckins();
+
+// ---------- calendar: which conversations happened on which day ----------
+let calMonth = null;
+const ymd = d => d.toISOString().slice(0, 10);
+async function showCalendar(month) {
+  history.replaceState(null, '', '#calendar');
+  const now = new Date(Date.now() + 3 * 3600e3);
+  calMonth = month || calMonth || new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const col = chat.clear(); $('side').classList.remove('open');
+  const box = el('div', 'c-cal'); col.append(box);
+  const head = el('div', 'c-cal-head'), nav = el('div', 'c-cal-nav');
+  head.append(el('h2', null, calMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })), nav);
+  const go = n => () => showCalendar(new Date(Date.UTC(calMonth.getUTCFullYear(), calMonth.getUTCMonth() + n, 1)));
+  [['‹', go(-1)], ['Today', () => { calMonth = null; showCalendar(); }], ['›', go(1)]].forEach(([t, f]) => { const b = el('button', null, t); b.type = 'button'; b.onclick = f; nav.append(b); });
+  box.append(head);
+  // Weeks start on Sunday, as in Riyadh.
+  const first = new Date(calMonth), start = new Date(first); start.setUTCDate(1 - first.getUTCDay());
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)), end = new Date(last); end.setUTCDate(last.getUTCDate() + (6 - last.getUTCDay()));
+  const grid = el('div', 'c-cal-grid');
+  ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(d => grid.append(el('div', 'dow', d)));
+  const cells = {}, today = ymd(now);
+  for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+    const key = ymd(d), cell = el('div', 'c-cal-day' + (d.getUTCMonth() !== first.getUTCMonth() ? ' out' : '') + (key === today ? ' today' : ''));
+    cell.append(el('span', 'n', d.getUTCDate())); cells[key] = cell; grid.append(cell);
+  }
+  box.append(grid);
+  const legend = el('div', 'c-cal-legend');
+  [['Private', 'var(--navy)'], ['About a client', '#8a5a00'], ['Telegram', '#2a8bc8']].forEach(([t, c]) => { const s = el('span'); const i = el('i'); i.style.background = c; s.append(i, document.createTextNode(t)); legend.append(s); });
+  box.append(legend);
+  try {
+    const j = await call('calendar', { from: ymd(start), to: ymd(end) });
+    j.days.sort((a, b) => a.first_at.localeCompare(b.first_at));
+    for (const d of j.days) {
+      const cell = cells[d.day]; if (!cell) continue;
+      const chip = el('button', 'c-cal-chip' + (d.room === 'founder_tg' ? ' tg' : d.room === 'client' ? ' client' : ''));
+      chip.type = 'button'; chip.title = `${d.title} · ${d.count} message${d.count === 1 ? '' : 's'}`;
+      chip.append(el('small', null, MaktoubChat.at(d.first_at)), document.createTextNode(d.title));
+      chip.onclick = () => chat.open(d.thread_id, { day: d.day }).catch(e => alert(e.message));
+      cell.append(chip);
+    }
+    if (!j.days.length) box.append(el('p', 'c-help', 'No conversations this month yet.'));
+  } catch (e) { box.append(el('p', 'c-help', e.message)); }
+}
+$('showCalendar').onclick = () => showCalendar();
+
+function paintBot(b) {
+  bot = b; const box = $('botBox'); box.textContent = ''; box.hidden = false;
+  if (!b || !b.configured) { box.append(document.createTextNode('Telegram: add the bot token as the edge-function secret MAKTOUB_LUMI_BOT_TOKEN to let clients talk to Lumi there.')); return; }
+  if (b.connected) { box.append(document.createTextNode(`Telegram: @${b.username} is connected. Message it from your own Telegram: it knows it’s you, and each day there becomes a conversation here.${b.founder_bot ? '' : ' Your founder bot is missing, so the 22:00 digest cannot be sent.'}`)); return; }
+  box.append(document.createTextNode(`Telegram: @${b.username || 'the Lumi bot'} is not connected yet. `));
+  const btn = el('button', 'c-link', 'Connect it now'); btn.type = 'button';
+  btn.onclick = async () => { btn.disabled = true; try { await call('connect_bot'); paintBot({ ...b, connected: true }); } catch (e) { alert(e.message); btn.disabled = false; } };
+  box.append(btn);
+}
+
+async function start() {
+  const j = await chat.refresh();
+  clients = j.clients || [];
+  const sel = $('client'); sel.length = 1;
+  for (const c of clients) sel.append(new Option(`${c.name} · ${c.reference}${c.test ? ' · TEST' : ''}`, c.id));
+  $('hint').textContent = j.connected ? 'Replies come from Claude through Maktoub’s own server. Nothing is shared elsewhere.' : 'Lumi is not connected yet: add the Anthropic API key to the edge function secrets.';
+  $('auth').hidden = true; $('app').hidden = false; $('links').hidden = false;
+  paintBot(j.bot);
+  if (location.hash === '#checkins') await showCheckins();
+  else if (location.hash === '#calendar') await showCalendar();
+  else if (j.threads.length) await chat.open(j.threads[0].id); else chat.idle();
+}
+
+const sendLink = async email => {
+  // Only /login/ is an allowed redirect in Supabase Auth, so the link lands there and /login/ brings the founder back here.
+  try { localStorage.setItem('maktoub_after_login', JSON.stringify({ path: location.pathname, at: Date.now() })); } catch (_) {}
+  await auth('otp?redirect_to=' + encodeURIComponent('https://maktoub.app/login/'), { email, create_user: false });
+};
+const LINK_SENT = 'Check your email and open the newest link from Maktoub. It brings you straight back here, and this device stays signed in.';
+$('linkBtn').onclick = async () => {
+  const m = $('authMsg'); m.className = 'c-msgline';
+  if (!$('em').checkValidity()) { m.textContent = 'Enter your email first.'; m.className = 'c-msgline e'; return; }
+  try { m.textContent = 'Sending your link…'; await sendLink($('em').value.trim()); m.textContent = LINK_SENT + ' Then set a password at the bottom of the left panel.'; }
+  catch (err) { m.textContent = err.message; m.className = 'c-msgline e'; }
+};
+// Set or change the founder's password once signed in (Supabase Auth, the signed-in user's own account).
+$('pwSave').onclick = async () => {
+  const a = $('pw1').value, b = $('pw2').value, m = $('pwMsg');
+  if (a.length < 10) { m.textContent = 'Use at least 10 characters.'; return; }
+  if (a !== b) { m.textContent = 'The two passwords do not match.'; return; }
+  $('pwSave').disabled = true; m.textContent = 'Saving…';
+  try {
+    const r = await fetch(BASE + '/auth/v1/user', { method: 'PUT', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + await fresh() }, body: JSON.stringify({ password: a }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || 'Could not save the password.');
+    $('pw1').value = $('pw2').value = ''; m.textContent = 'Saved. Next time, sign in with your email and this password.';
+  } catch (e) { m.textContent = e.message; } finally { $('pwSave').disabled = false; }
+};
+$('signin').onsubmit = async e => {
+  e.preventDefault(); $('authMsg').textContent = ''; $('authMsg').className = 'c-msgline';
+  if (!$('pw').value) { $('authMsg').textContent = 'Enter your password, or use “Email me a link” below.'; $('authMsg').className = 'c-msgline e'; return; }
+  try { saveSession(await auth('token?grant_type=password', { email: $('em').value.trim(), password: $('pw').value })); $('pw').value = ''; await start(); }
+  catch (err) { $('authMsg').textContent = err.message; $('authMsg').className = 'c-msgline e'; }
+};
+
+session = readSession();
+if (session) start().catch(() => signOut()); else $('auth').hidden = false;
+})();
+</script>
+</body>
+</html>

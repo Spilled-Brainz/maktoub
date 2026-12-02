@@ -47,11 +47,11 @@ button.s{padding:5px 9px;margin:4px 6px 0 0}
 </style>
 </head>
 <body>
-<header><span>MAKTOUB · ONBOARDING</span><span><a href="/login/" style="font-size:11px;letter-spacing:.1em;margin-right:16px">CRM</a><button id="out" hidden>SIGN OUT</button></span></header>
+<header><span>MAKTOUB · ONBOARDING</span><span><a href="/lumi/" style="font-size:11px;letter-spacing:.1em;margin-right:16px">LUMI</a><a href="/login/" style="font-size:11px;letter-spacing:.1em;margin-right:16px">CRM</a><button id="out" hidden>SIGN OUT</button></span></header>
 <main>
   <section id="auth" hidden class="card" style="max-width:420px">
     <h2>Founder sign-in</h2>
-    <form id="signin"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button class="b">Sign in</button></form>
+    <form id="signin"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><button class="b">Sign in</button><p style="font-size:13px;color:var(--muted);margin:14px 0 0">This device stays signed in. Forgot or never set a password? <button type="button" class="b g s" id="linkBtn">Email me a link</button></p></form>
     <p class="msg" id="authMsg"></p>
     <p style="font-size:13px;color:var(--muted)">Prefer an email link? Sign in at <a href="/login/">/login/</a> in this tab, then return here.</p>
   </section>
@@ -118,13 +118,16 @@ const when = iso => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric'
 const day = iso => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Riyadh' }) : '—';
 let session = null, data = null, openId = null;
 
-function readSession() { try { return JSON.parse(sessionStorage.getItem('maktoub_session') || 'null'); } catch (_) { return null; } }
-function saveSession(s) { session = { ...s, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600) }; sessionStorage.setItem('maktoub_session', JSON.stringify(session)); }
+// The founder stays signed in on this device (localStorage) until signing out; the email link is the way in.
+function readSession() { try { return JSON.parse(localStorage.getItem('maktoub_session') || sessionStorage.getItem('maktoub_session') || 'null'); } catch (_) { try { return JSON.parse(sessionStorage.getItem('maktoub_session') || 'null'); } catch (__) { return null; } } }
+function saveSession(s) { session = { ...s, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600) }; const v = JSON.stringify(session); try { localStorage.setItem('maktoub_session', v); } catch (_) {} sessionStorage.setItem('maktoub_session', v); }
 async function auth(path, body) {
   const r = await fetch(BASE + '/auth/v1/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.msg || 'Sign-in failed'); return j;
 }
 async function fresh() {
+  // Another tab may already have refreshed the session: use the newest one so refresh tokens are never reused.
+  const latest = readSession(); if (latest?.access_token && session && (latest.expires_at || 0) > (session.expires_at || 0)) session = latest;
   if (session && session.expires_at - 60 < Date.now() / 1000 && session.refresh_token) saveSession(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }));
   return session.access_token;
 }
@@ -286,10 +289,23 @@ $('approveDoc').onclick = async () => {
 };
 
 async function refresh() { data = await api('admin_overview'); render(); }
-function signOut() { sessionStorage.removeItem('maktoub_session'); session = null; $('app').hidden = true; $('auth').hidden = false; $('out').hidden = true; }
+function signOut() { sessionStorage.removeItem('maktoub_session'); try { localStorage.removeItem('maktoub_session'); } catch (_) {} session = null; $('app').hidden = true; $('auth').hidden = false; $('out').hidden = true; }
 $('out').onclick = signOut;
+const sendLink = async email => {
+  // Only /login/ is an allowed redirect in Supabase Auth, so the link lands there and /login/ brings the founder back here.
+  try { localStorage.setItem('maktoub_after_login', JSON.stringify({ path: location.pathname, at: Date.now() })); } catch (_) {}
+  await auth('otp?redirect_to=' + encodeURIComponent('https://maktoub.app/login/'), { email, create_user: false });
+};
+const LINK_SENT = 'Check your email and open the newest link from Maktoub. It brings you straight back here, and this device stays signed in.';
+$('linkBtn').onclick = async () => {
+  if (!$('em').checkValidity()) { say('authMsg', 'Enter your email first.', true); return; }
+  say('authMsg', 'Sending your link…');
+  try { await sendLink($('em').value.trim()); say('authMsg', LINK_SENT + ' Once in, you can set a password in Lumi.'); } catch (err) { say('authMsg', err.message, true); }
+};
 $('signin').onsubmit = async e => {
-  e.preventDefault(); say('authMsg', 'Signing in…');
+  e.preventDefault();
+  if (!$('pw').value) { say('authMsg', 'Enter your password, or use “Email me a link” below.', true); return; }
+  say('authMsg', 'Signing in…');
   try { saveSession(await auth('token?grant_type=password', { email: $('em').value.trim(), password: $('pw').value })); $('pw').value = ''; await start(); }
   catch (err) { say('authMsg', err.message, true); }
 };
