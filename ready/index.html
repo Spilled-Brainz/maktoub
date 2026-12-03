@@ -881,12 +881,13 @@ function apply(v, goTo) {
   $$('.nprep').forEach(e => e.textContent = v.programme.prep_days);
   $('voicePitch').hidden = !v.programme.voice_fee;
   const docs = Object.fromEntries(v.documents.map(d => [d.kind, d]));
+  const voiceInFee = (v.tiers || []).length > 0 && v.tiers.every(t => t.voice_included); // voice analysis is part of the price, never an add-on
   for (const d of v.documents) {
     const box = $('doc_' + d.kind); if (box) renderDoc(box, d.body);
-    $$('.t_' + d.kind).forEach(s => s.textContent = d.title + (d.optional ? ' (optional)' : ''));
+    $$('.t_' + d.kind).forEach(s => s.textContent = d.title + (d.optional && !voiceInFee ? ' (optional)' : ''));
   }
   if (docs.programme_voice) renderDoc($('doc_programme_voice_2'), docs.programme_voice.body);
-  $('voiceOpt').hidden = !docs.programme_voice || v.voice.status === 'included';
+  $('voiceOpt').hidden = !docs.programme_voice || v.voice.status === 'included' || voiceInFee;
   const mm = isMM(v), vr = isVR(v);
   $('rdBody').hidden = mm || vr; $('mmBody').hidden = !mm; $('vrBody').hidden = !vr;
   $('heroPhoto').hidden = !mm; $('heroIll').removeAttribute('hidden');
