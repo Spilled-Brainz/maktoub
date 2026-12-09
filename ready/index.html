@@ -1086,6 +1086,7 @@ function apply(v, goTo) {
     draw();
   }
   $('payForm').hidden = !!p.reported_at || !!p.verified_at || !bank;
+  const noSender = !!(selTier(v) || {}).no_sender_name; $('senderName').hidden = noSender; $('senderName').previousElementSibling.hidden = noSender; $('senderName').previousElementSibling.previousElementSibling.hidden = noSender;
   $('payState').hidden = !(p.reported_at || p.verified_at);
   if (p.verified_at && p.balance) { $('payTitle').textContent = 'First transfer verified. Thank you.'; $('payText').textContent = 'Verified ' + fmtDate(p.verified_at) + '. Your invoice is in your portal, along with your second transfer of ' + p.balance.amount + (p.balance.due_label ? ', due ' + p.balance.due_label : '') + '.'; }
   else if (p.verified_at) { $('payTitle').textContent = 'Payment verified. Thank you.'; $('payText').textContent = 'Verified ' + fmtDate(p.verified_at) + '. Your invoice' + (reportedTogether ? 's are' : ' is') + ' in your portal. Preparation has begun.'; }
