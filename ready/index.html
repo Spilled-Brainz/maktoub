@@ -318,6 +318,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
 .ipanel .review{margin-top:22px;border-top:1px solid var(--ink);padding-top:18px}
 .ipanel .review .row .btn{margin-top:12px}
 @media(min-width:760px){.igrid{grid-template-columns:300px 1fr;gap:34px}}
+.no-italic *{font-style:normal!important}
 /* introductions: quieter than the rest of the page on purpose */
 .intro{border:1px solid var(--hair);background:#FBFBF9;padding:clamp(24px,4.4vw,48px);margin-top:18px}
 .intro .state{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--smoke);margin:0}
@@ -1017,7 +1018,8 @@ function apply(v, goTo) {
   if (cu.hero) { $('heroLead').textContent = cu.hero[0]; $('heroSub').textContent = cu.hero[1]; }
   if (cu.title) $('heroWord').firstChild.nodeValue = cu.title;
   if (cu.h1) document.querySelector('#s1 h1').textContent = cu.h1;
-  if (cu.no_photo) $('heroPhoto').hidden = true; // a headline of its own, without the name
+  if (cu.no_photo) $('heroPhoto').hidden = true;
+  document.body.classList.toggle('no-italic', !!cu.no_italic); // a headline of its own, without the name
   $('footNote').hidden = !!cu.no_footer_note;
   const verse = mm && cu.verse; $('tierVerse').hidden = !verse;
   if (verse) { const q = el('p', 'vq', verse.ar); q.lang = 'ar'; q.dir = 'rtl'; $('tierVerse').replaceChildren(q, el('p', 've', verse.en), el('p', 'label muted', verse.by)); }
