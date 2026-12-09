@@ -282,6 +282,10 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
 .inv-paid{border:1px solid var(--ok);color:var(--ok);padding:6px 12px;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
 .inv-meta{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0;font-size:15px}
 .inv-meta dt{color:var(--smoke);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding-top:2px}.inv-meta dd{margin:0}
+.verse{max-width:640px;margin:34px auto 0;text-align:center;border:1px solid var(--hair);background:#FBFBF9;padding:clamp(26px,5vw,44px) clamp(20px,4vw,40px)}
+.verse .vq{font-family:var(--arabic);font-size:clamp(24px,4.4vw,32px);line-height:1.8;margin:0;color:var(--ink)}
+.verse .ve{font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.5;color:#3E3B37;margin:14px auto 0;max-width:44ch}
+.verse .label{margin-top:16px}
 /* introductions: quieter than the rest of the page on purpose */
 .intro{border:1px solid var(--hair);background:#FBFBF9;padding:clamp(24px,4.4vw,48px);margin-top:18px}
 .intro .state{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--smoke);margin:0}
@@ -543,6 +547,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
     <div class="wrap grain">
      <div class="section-head"><h3 style="margin:0" id="tierHead">Your private search</h3><span class="label muted" id="tierSub"></span></div>
      <div class="cols two" id="tierCards"></div>
+     <div class="verse" id="tierVerse" hidden></div>
      <div class="tier-terms" id="tierTerms" hidden><h3>Before you choose</h3><ul class="ticks" id="tierTermsList"></ul></div>
       <div class="err" id="errTier" role="alert"></div>
 
@@ -649,7 +654,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
     <div class="section-head"><p class="label">03 / Transfer</p><p class="label muted">Bank transfer</p></div>
     <h2 id="payHead">Commit <span class="u">to it.<svg class="uline" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M1 12.4C30 6 64 10 99 3.6"/><path pathLength="100" d="M10 18.4C40 13.2 70 15.6 90 11.6"/></svg></span></h2>
     <p class="muted" style="margin-top:20px;max-width:46ch" id="payIntro"></p>
-    <div class="price" id="feeBox"><div><p class="label muted" id="feeLabel">Programme fee</p><div class="amt" id="feeAmt"></div></div><div><p class="label muted">Payment</p><p style="margin:8px 0 0" id="feeNote">One bank transfer, verified by hand against our statement.</p></div></div>
+    <div class="price" id="feeBox"><div><p class="label muted" id="feeLabel">Programme fee</p><div class="amt" id="feeAmt"></div></div><div><p class="label muted">Payment</p><p style="margin:8px 0 0" id="feeNote">One bank transfer to the account below.</p></div></div>
     <div class="optswitch" id="planBox" hidden><p class="label muted">Your payment</p><div class="plan" id="planOpts"></div><p class="muted small" id="planNote" style="margin:12px 0 0"></p></div><div id="planGap" style="height:28px" aria-hidden="true"></div>
     <div id="bankCard"><h3>Bank details</h3><dl class="bank" id="bank"></dl>
       <p class="small muted" style="margin:14px 0 0">Only transfer to this account. Maktoub will never send different bank details by message. If anything looks different, stop and contact us.</p></div>
@@ -770,7 +775,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
    </div>
   </section>
 </main>
-<footer id="foot" hidden><span>Questions? Reply to the message that brought you here.</span><span id="footRef"></span></footer>
+<footer id="foot" hidden><span id="footNote">Questions? Reply to the message that brought you here.</span><span id="footRef"></span></footer>
 
 <script>
 (() => {
@@ -950,6 +955,10 @@ function apply(v, goTo) {
   renderIntros(v, $('introProp'), 'proposal');
   if (cu.hero) { $('heroLead').textContent = cu.hero[0]; $('heroSub').textContent = cu.hero[1]; }
   if (cu.title) $('heroWord').firstChild.nodeValue = cu.title;
+  if (cu.h1) document.querySelector('#s1 h1').textContent = cu.h1; // a headline of its own, without the name
+  $('footNote').hidden = !!cu.no_footer_note;
+  const verse = mm && cu.verse; $('tierVerse').hidden = !verse;
+  if (verse) { const q = el('p', 'vq', verse.ar); q.lang = 'ar'; q.dir = 'rtl'; $('tierVerse').replaceChildren(q, el('p', 've', verse.en), el('p', 'label muted', verse.by)); }
   if (cu.page_label) { $('propLabel').textContent = cu.page_label; document.title = cu.page_label + ' | Maktoub'; }
   try { if (token) localStorage.setItem('mk_title_' + token.slice(0, 16), document.title); } catch (e) {}
   if (cu.steps) $(mm ? 'mmSteps' : 'vrSteps').replaceChildren(...cu.steps.map((x, i) => {
@@ -982,7 +991,8 @@ function apply(v, goTo) {
   if (lean) {
     $('signIntro').textContent = cu.sign_intro || 'Please read and review the agreement.';
     const ct = (v.tiers || []).length > 1 ? v.tiers.find(x => x.code === v.tier) : null;
-    if (docs.programme_agreement) $('agreeText').replaceChildren('I have read and agree to the ' + docs.programme_agreement.title + (docs.programme_terms ? ' and the ' + docs.programme_terms.title : '') + (ct ? ' for ' + (ct.cta || ct.name) : '') + ', including the ', Object.assign(el('span', 'price-label'), { textContent: v.programme.price }), ' fee.');
+    if (cu.agree_text) $('agreeText').textContent = cu.agree_text;
+    else if (docs.programme_agreement) $('agreeText').replaceChildren('I have read and agree to the ' + docs.programme_agreement.title + (docs.programme_terms ? ' and the ' + docs.programme_terms.title : '') + (ct ? ' for ' + (ct.cta || ct.name) : '') + ', including the ', Object.assign(el('span', 'price-label'), { textContent: v.programme.price }), ' fee.');
   }
   if (cu.bounds) $(mm ? 'mmBounds' : 'vrBounds').replaceChildren(...cu.bounds.map(x => el('li', null, x)));
 
@@ -1010,7 +1020,7 @@ function apply(v, goTo) {
   combinedTransfer = combined; totalLabel = total;
   $('feeLabel').textContent = combined ? 'Total to transfer' : 'Programme fee';
   $('feeAmt').textContent = combined ? total : v.programme.price;
-  $('feeNote').textContent = combined ? v.programme.price + ' programme + ' + v.programme.voice_fee + ' voice analysis. One bank transfer, verified by hand.' : 'One bank transfer, verified by hand against our statement.';
+  $('feeNote').textContent = combined ? v.programme.price + ' programme + ' + v.programme.voice_fee + ' voice analysis. One bank transfer.' : 'One bank transfer to the account below.';
   $('payIntro').textContent = (combined ? 'Transfer ' + total + ' (programme and voice analysis)' : 'Transfer the programme fee') + ' to the account below, then let us know here. Preparation begins once we have verified it.';
   $('payBtn').textContent = combined ? 'I have transferred ' + total : 'I have completed the transfer';
   const showAmount = (v.tiers || []).some(t => t.show_amount);
@@ -1088,7 +1098,7 @@ function renderNext(v) {
     return;
   }
   if (v.signed) { btn.firstChild.nodeValue = 'Continue '; btn.querySelector('.mins').textContent = '→'; note.textContent = 'Your agreement is signed.'; btn.onclick = () => show(maxStep(v) >= 3 && !v.payment.reported_at && !v.payment.verified_at ? 3 : 4); return; }
-  btn.firstChild.nodeValue = needsTier ? 'Choose your option ' : 'Review your agreement ';
+  btn.firstChild.nodeValue = needsTier ? 'Choose your option ' : ((v.tiers || []).map(x => x.next_label).find(Boolean) || 'Review your agreement') + ' ';
   btn.querySelector('.mins').textContent = '→';
   note.textContent = needsTier ? 'Pick the option that suits you above, then review your agreement.' : t && v.tiers.length > 1 ? 'Your option: ' + t.name + ', ' + t.price + '. You can change it above before signing.' : '';
   btn.onclick = () => { if (needsTier) $('tierCards').scrollIntoView({ behavior: 'smooth', block: 'start' }); else { show(2); window.scrollTo(0, 0); } };
@@ -1324,16 +1334,17 @@ function renderIntros(v, box, where) {
     }
     if (i.profile) {
       const st = el('p', 'state yes'); st.prepend(el('i')); st.append('She said yes');
-      card.append(st, ...profileEls(i.profile, { name: i.profile.first_name }));
-      card.append(el('p', 'veil', i.profile.next || 'Deena will be in touch to talk it through with you before anything is arranged. Her family name and contact details are shared only when you are both ready.'));
+      card.append(st, ...profileEls(i.profile, { name: i.profile.first_name || ('Your ' + ord + ' introduction') }));
+      if (!i.profile.first_name) card.querySelector('.who').style.fontSize = 'clamp(34px,5.4vw,52px)';
+      card.append(el('p', 'veil', i.profile.next || 'Deena will be in touch to talk it through with you before anything is arranged. First names are shared only once you have spoken to one another.'));
     } else {
-      const st = el('p', 'state wait'); st.prepend(el('i')); st.append(i.awaiting_signature ? 'She said yes · opens once you sign' : 'Awaiting her yes');
+      const st = el('p', 'state wait'); st.prepend(el('i')); st.append(i.awaiting_signature ? 'She said yes · opens once you sign' : (i.teaser && i.teaser.state) || 'Awaiting her yes');
       card.append(st, el('p', 'who', 'Your ' + ord + ' introduction'));
       card.lastChild.style.fontSize = 'clamp(34px,5.4vw,52px)';
       if (i.teaser) card.append(...profileEls(i.teaser));
       card.append(el('p', 'veil', i.awaiting_signature
-        ? 'She has seen your profile and said yes. Her name and profile open here as soon as your agreement is signed.'
-        : 'She is reading your profile now. Her name and profile open here only once she has said yes, and nothing about you goes further until then.'));
+        ? 'She has seen your profile and said yes. Her profile opens here as soon as your agreement is signed.'
+        : (i.teaser && i.teaser.veil) || 'She is reading your profile now. Her name and profile open here only once she has said yes, and nothing about you goes further until then.'));
     }
     if (i.about_you) {
       const det = el('details'), sum = el('summary', null, 'What she sees about you'), inner = el('div', 'inner');

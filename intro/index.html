@@ -94,7 +94,7 @@ footer{padding:30px var(--pad) 48px;text-align:center;font-size:11px;letter-spac
     <section>
       <p class="label">If you say yes</p>
       <h2>What he will see about you.</h2>
-      <p class="lede">Only this, word for word. No family name, photographs or contact details. Read it as he would.</p>
+      <p class="lede">Only this, word for word. No name, photographs or contact details: first names are shared only once you have spoken. Read it as he would.</p>
       <div class="mirror" id="you"></div>
     </section>
 
@@ -103,7 +103,7 @@ footer{padding:30px var(--pad) 48px;text-align:center;font-size:11px;letter-spac
       <h2>Quietly, and at your pace.</h2>
       <ol class="steps">
         <li><span><b>You decide here</b>Yes, or not this time. There is no wrong answer, and he never learns why.</span></li>
-        <li><span><b>If yes, he sees your profile</b>Only the words above. He has agreed in writing to keep your identity confidential.</span></li>
+        <li><span><b>If yes, he sees your profile</b>Only the words above, without your name. He has agreed in writing to keep your identity confidential.</span></li>
         <li><span><b>Deena speaks with you first</b>Nothing about a meeting is arranged without you, and you can step back at any point.</span></li>
       </ol>
     </section>
@@ -171,7 +171,7 @@ function apply(v) {
   $('fname').textContent = v.first_name;
   $('letter').textContent = (v.him && v.him.note) || '';
   profile($('him'), v.him || {});
-  profile($('you'), v.you || {}, { name: v.first_name, note: 'Deena’s note to him' });
+  profile($('you'), v.you || {}, { name: v.you && v.you.first_name === null ? 'Your profile' : v.first_name, note: 'Deena’s note to him' });
   $('cTitle').textContent = v.consent.title; $('cText').textContent = v.consent.text;
   const open = v.status === 'sent';
   $('decide').hidden = !open; $('done').hidden = open;
