@@ -959,7 +959,7 @@ function apply(v, goTo) {
   $('rail').querySelector('button[data-s="1"]').lastChild.textContent = mm || vr ? 'Proposal' : 'Protocol';
   const brief = (v.tiers || []).map(t => t.brief).find(Boolean);
   $('briefBox').hidden = !brief; $('briefText').textContent = brief || '';
-  $('briefBy').textContent = (v.tiers || []).map(t => t.brief_by).find(Boolean) || 'Deena';
+  $('briefBy').textContent = (v.tiers || []).map(t => t.brief_by).find(Boolean) || founder(v);
   const woman = v.addressed_as === 'woman';
   $('voiceQuote').textContent = woman ? '“Tell me about the woman you are becoming, and what is standing in her way.”' : '“Tell me about the man you are becoming, and what is standing in his way.”';
   if (vr) {
@@ -1053,7 +1053,7 @@ function apply(v, goTo) {
   if (plain) { $('payHead').textContent = 'Transfer details.'; $('feeBox').hidden = true; $('payIntro').textContent = 'Use the account below for your transfer, then let us know here.'; }
   $('bankCard').hidden = !bank; $('bankPending').hidden = !!bank;
   if (bank) {
-    const rows = [['Account name', bank.account_name], ['Bank', bank.bank_name], ['IBAN', bank.iban.replace(/(.{4})/g, '$1 ').trim(), bank.iban], ['SWIFT / BIC', bank.swift], ['Amount', plain ? null : total]].filter(r => r[1]);
+    const rows = [['Account name', bank.account_name], ['Bank', bank.bank_name], ['IBAN', bank.iban.replace(/(.{4})/g, '$1 ').trim(), bank.iban], ['SWIFT / BIC', bank.swift], ...(((selTier(v) || {}).bank_extra) || []), ['Amount', plain ? null : total]].filter(r => r[1]);
     $('bank').replaceChildren(...rows.map(([k, val, raw]) => {
       const d = el('div'), dt = el('dt', null, k), dd = el('dd', k === 'IBAN' ? 'mono' : null, val), c = el('button', 'copy', 'Copy'); c.type = 'button';
       c.onclick = async () => { try { await navigator.clipboard.writeText(raw || val); c.textContent = 'Copied'; setTimeout(() => c.textContent = 'Copy', 1600); } catch (_) {} };
@@ -1168,7 +1168,7 @@ function renderTiers(v) {
   const vr = isVR(v), errBox = vr ? 'errTierVR' : 'errTier';
   if (!vr) { $('tierHead').textContent = v.tiers.length > 1 ? 'Two ways in' : 'Your private search'; $('tierSub').textContent = v.tiers.length > 1 ? 'Choose yours' : ''; }
   $(vr ? 'tierCardsVR' : 'tierCards').replaceChildren(...v.tiers.map(t => {
-    const c = el('article', 'tier' + (v.tier === t.code ? ' sel' : ''));
+    const c = el('article', 'tier' + (v.tier === t.code ? ' sel' : '')); if (t.wide) c.style.gridColumn = '1 / -1';
     c.append(el('p', 'label muted', (t.label || t.months + ' months') + (t.dates ? ' · ' + t.dates + ' ' + (t.unit || (v.tiers.length === 1 ? 'introductions' : 'dates guaranteed')) : '')), el('h4', null, t.name), el('div', 'amt', t.price));
     if (!t.voice_included && v.programme.voice_fee) c.append(el('p', 'muted small', 'Voice analysis + ' + v.programme.voice_fee));
     if (t.parts) { const pl = el('dl', 'parts'); t.parts.forEach(([k, m]) => { pl.append(el('dt', null, k), el('dd', null, (v.programme.currency || String(t.price).split(' ')[0]) + ' ' + (m / 100).toLocaleString('en-US'))); }); c.append(pl); }
@@ -1241,7 +1241,8 @@ function renderPortal(v) {
     c.append(el('h3', null, 'Day 1'), el('div', 'big', String(pr.days_to_start)), el('p', 'muted', (pr.days_to_start === 1 ? 'day' : 'days') + ' to go · ' + fmtDay(pr.start_date)));
   } else {
     c.append(el('h3', null, isMM(v) && !(v.documents || []).some(d => d.kind === 'health_consent') ? 'Before we begin' : 'Before Day 1'));
-    c.append(el('p', 'serif', v.payment.verified_at ? 'Preparation is under way. Up to ' + v.programme.prep_days + ' days to build your programme and tools.' : 'Preparation begins once your transfer is verified.'));
+    const tp = (selTier(v) || {}).transfer_pending;
+    c.append(el('p', 'serif', tp && !v.payment.verified_at ? tp : v.payment.verified_at ? 'Preparation is under way. Up to ' + v.programme.prep_days + ' days to build your programme and tools.' : 'Preparation begins once your transfer is verified.'));
     c.lastChild.style.cssText = 'font-size:26px;line-height:1.2;margin:8px 0 14px';
     if (v.prep_due_at) c.append(el('p', 'muted small', 'Ready by ' + fmtDay(v.prep_due_at) + '. Your 90 days start on the date we agree together.'));
     if (v.planning_meeting_at && !v.planning_meeting_completed_at) c.append(el('p', 'small', 'Planning meeting: ' + fmtDate(v.planning_meeting_at)));
@@ -1324,6 +1325,7 @@ function opening(o, key) {
 
 // ---------- without voice analysis: an independent assessment takes its place ----------
 const selTier = v => (v.tiers || []).find(t => t.code === v.tier) || null;
+const founder = v => ((v && v.tiers) || []).map(t => t.founder).find(Boolean) || 'Deena';
 const waived = v => !!(selTier(v) || {}).voice_waived;
 function renderAssessment(v) {
   const box = $('assessWrap'), t = selTier(v), a = t && t.voice_waived && t.assessment;
@@ -1360,7 +1362,7 @@ function profileEls(pf, opts = {}) {
   if (pf.qualities && pf.qualities.length) { const ul = el('ul', 'qual'); pf.qualities.forEach(q => ul.append(el('li', null, q))); out.push(ul); }
   if (pf.lines && pf.lines.length) { const dl = el('dl', 'lines'); pf.lines.forEach(([k, d]) => { const r = el('div'); r.append(el('dt', null, k), el('dd', null, d)); dl.append(r); }); out.push(dl); }
   if (pf.quote) { const q = el('p', 'q', '“' + pf.quote + '”'); out.push(q); }
-  if (pf.note && !opts.noNote) { const n = el('p', 'by', pf.note); n.append(el('small', null, pf.note_by || 'Deena')); out.push(n); }
+  if (pf.note && !opts.noNote) { const n = el('p', 'by', pf.note); n.append(el('small', null, pf.note_by || founder(view))); out.push(n); }
   return out;
 }
 function renderIntros(v, box, where) {
@@ -1379,7 +1381,7 @@ function renderIntros(v, box, where) {
       const st = el('p', 'state yes'); st.prepend(el('i')); st.append('She said yes');
       card.append(st, ...profileEls(i.profile, { name: i.profile.first_name || ('Your ' + ord + ' introduction') }));
       if (!i.profile.first_name) card.querySelector('.who').style.fontSize = 'clamp(34px,5.4vw,52px)';
-      card.append(el('p', 'veil', i.profile.next || 'Deena will be in touch to talk it through with you before anything is arranged. First names are shared only once you have spoken to one another.'));
+      card.append(el('p', 'veil', i.profile.next || founder(v) + ' will be in touch to talk it through with you before anything is arranged. First names are shared only once you have spoken to one another.'));
     } else {
       const st = el('p', 'state wait'); st.prepend(el('i')); st.append(i.awaiting_signature ? 'She said yes · opens once you sign' : (i.teaser && i.teaser.state) || 'Awaiting her yes');
       card.append(st, el('p', 'who', (i.teaser && i.teaser.title) || ('Your ' + ord + ' introduction')));
@@ -1394,7 +1396,7 @@ function renderIntros(v, box, where) {
     }
     if (i.about_you) {
       const det = el('details'), sum = el('summary', null, 'What she sees about you'), inner = el('div', 'inner');
-      inner.append(el('p', 'muted small', 'Word for word, including Deena’s note to her. No family name, photographs, employer or contact details.'), ...profileEls(i.about_you, { name: i.about_you.initial }));
+      inner.append(el('p', 'muted small', 'Word for word, including ' + founder(v) + '’s note to her. No family name, photographs, employer or contact details.'), ...profileEls(i.about_you, { name: i.about_you.initial }));
       inner.querySelector('.who') && (inner.querySelector('.who').style.fontSize = '44px');
       det.append(sum, inner); card.append(det);
     }
@@ -1441,7 +1443,7 @@ function renderRhythm(v, box) {
   const kids = [head];
   if (r.intro) { const p = el('p', 'muted', r.intro); p.style.maxWidth = '56ch'; kids.push(p); }
   const cols = el('div', 'cols two');
-  [['You and Deena', r.human], ['Lumi and your portal', r.tech]].forEach(([t, xs]) => {
+  [['You and ' + founder(v), r.human], ['Lumi and your portal', r.tech]].forEach(([t, xs]) => {
     if (!xs || !xs.length) return;
     const d = el('div', 'who'); d.append(el('h4', null, t)); const ul = el('ul', 'ticks'); xs.forEach(x => ul.append(el('li', null, x))); d.append(ul); cols.append(d);
   });

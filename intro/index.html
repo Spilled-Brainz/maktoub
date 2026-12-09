@@ -108,7 +108,7 @@ footer{padding:30px var(--pad) 48px;text-align:center;font-size:11px;letter-spac
       <p class="label">An introduction</p>
       <h1><span id="fname"></span>,<br><em>someone I would like you to meet.</em></h1>
       <p class="letter" id="letter"></p>
-      <p class="sign">Deena</p>
+      <p class="sign" id="signBy">Deena</p>
     </section>
 
     <section>
@@ -129,7 +129,7 @@ footer{padding:30px var(--pad) 48px;text-align:center;font-size:11px;letter-spac
       <ol class="steps">
         <li><span><b>You decide here</b>Yes, or not this time. There is no wrong answer, and he never learns why.</span></li>
         <li><span><b>If yes, he sees your profile</b>Only the words above, without your name. He has agreed in writing to keep your identity confidential.</span></li>
-        <li><span><b>Deena speaks with you first</b>Nothing about a meeting is arranged without you, and you can step back at any point.</span></li>
+        <li><span><b><span class="fdr">Deena</span> speaks with you first</b>Nothing about a meeting is arranged without you, and you can step back at any point.</span></li>
       </ol>
     </section>
 
@@ -140,12 +140,12 @@ footer{padding:30px var(--pad) 48px;text-align:center;font-size:11px;letter-spac
       <label class="check"><input type="checkbox" id="cOk"><span>I have read this, and I agree to Maktoub sharing the profile above with him.</span></label>
       <label class="f" for="cName">Type your name to confirm</label>
       <input type="text" id="cName" autocomplete="name" autocapitalize="words" spellcheck="false">
-      <label class="f" for="note">A note for Deena <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+      <label class="f" for="note">A note for <span class="fdr">Deena</span> <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
       <textarea id="note" maxlength="2000" placeholder="Anything you would like her to know"></textarea>
       <div class="err" id="err" role="alert"></div>
       <button class="btn" id="yes" disabled>Yes, I would like to be introduced</button>
       <button class="btn ghost" id="no">Not this time</button>
-      <p class="small" style="margin-top:16px;text-align:center">Questions first? Message Deena directly.</p>
+      <p class="small" style="margin-top:16px;text-align:center">Questions first? Message <span class="fdr">Deena</span> directly.</p>
     </section>
 
     <section id="done" hidden>
@@ -166,6 +166,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const params = new URLSearchParams(location.search);
 const PREVIEW = params.get('preview') === 'founder';
+let F = 'Deena';
 let token = (params.get('t') || '').trim().toLowerCase(), view = null;
 // The link leaves the address bar on load (no history, no referrer) and stays on this device.
 try { if (token) { sessionStorage.setItem(KEY, token); localStorage.setItem(KEY, token); history.replaceState(null, '', location.pathname + (PREVIEW ? '?preview=founder' : '')); } else token = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || ''; } catch (_) {}
@@ -210,19 +211,20 @@ function apply(v) {
   view = v;
   $('gate').hidden = true; $('page').hidden = false; $('foot').hidden = false;
   $('testbar').hidden = !v.is_test && !PREVIEW; if (PREVIEW) $('testbar').textContent = 'Founder preview · nothing is recorded';
+  F = (v.him && v.him.founder) || 'Deena'; $('signBy').textContent = F; document.querySelectorAll('.fdr').forEach(e => e.textContent = F);
   $('fname').textContent = v.first_name;
   $('letter').textContent = (v.him && v.him.note) || '';
   profile($('him'), v.him || {});
-  profile($('you'), v.you || {}, { name: v.you && v.you.first_name === null ? 'Your profile' : v.first_name, note: 'Deena’s note to him' });
+  profile($('you'), v.you || {}, { name: v.you && v.you.first_name === null ? 'Your profile' : v.first_name, note: F + '’s note to him' });
   $('cTitle').textContent = v.consent.title; $('cText').textContent = v.consent.text;
   const open = v.status === 'sent';
   $('decide').hidden = !open; $('done').hidden = open;
   if (!open) {
     const yes = v.status === 'accepted';
     $('doneLabel').textContent = yes ? 'You said yes' : 'Not this time';
-    $('doneTitle').textContent = yes ? 'Thank you. Deena will be in touch.' : 'Thank you for telling me.';
+    $('doneTitle').textContent = yes ? 'Thank you. ' + F + ' will be in touch.' : 'Thank you for telling me.';
     $('doneText').textContent = yes
-      ? 'He can now see the profile above, and nothing more. Deena will speak with you before anything is arranged.'
+      ? 'He can now see the profile above, and nothing more. ' + F + ' will speak with you before anything is arranged.'
       : 'He will not learn why, and nothing about you has been shared. Your answer stays between us.';
   }
 }
