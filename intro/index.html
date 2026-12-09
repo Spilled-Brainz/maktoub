@@ -211,7 +211,7 @@ function apply(v) {
   view = v;
   $('gate').hidden = true; $('page').hidden = false; $('foot').hidden = false;
   $('testbar').hidden = !v.is_test && !PREVIEW; if (PREVIEW) $('testbar').textContent = 'Founder preview · nothing is recorded';
-  F = (v.him && v.him.founder) || 'Deena'; $('signBy').textContent = F; document.querySelectorAll('.fdr').forEach(e => e.textContent = F);
+  F = (v.him && v.him.founder) || 'Deena'; if (v.him && v.him.no_italic) { const st = document.createElement('style'); st.textContent = '*{font-style:normal!important}'; document.head.append(st); } $('signBy').textContent = F; document.querySelectorAll('.fdr').forEach(e => e.textContent = F);
   $('fname').textContent = v.first_name;
   $('letter').textContent = (v.him && v.him.note) || ''; $('letter').hidden = $('signBy').hidden = !(v.him && v.him.note);
   profile($('him'), v.him || {});
