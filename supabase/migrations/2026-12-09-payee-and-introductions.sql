@@ -35,3 +35,9 @@ create table if not exists public.maktoub_introductions (
 create index if not exists maktoub_introductions_enrolment on public.maktoub_introductions (enrolment_id);
 alter table public.maktoub_introductions enable row level security;
 revoke all on public.maktoub_introductions from anon, authenticated;
+
+-- 3. The client reviews his own introduction material (what she will see) in his portal: approve, or ask for changes.
+alter table public.maktoub_introductions
+  add column if not exists client_approved_at timestamptz,
+  add column if not exists client_feedback text check (client_feedback is null or length(client_feedback) <= 3000),
+  add column if not exists client_feedback_at timestamptz;

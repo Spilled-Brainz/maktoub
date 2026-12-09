@@ -433,7 +433,7 @@ function progress(en: Record<string, any>, p: Record<string, any>) {
 // Her profile opens in his portal only once she has said yes AND his agreement is signed (confidentiality clause).
 // A declined introduction shows him only that the next one is being prepared: her decision is never attributed.
 async function introsFor(en: Record<string, any>) {
-  const { data, error } = await db.from('maktoub_introductions').select('id,match_first_name,status,teaser,for_client,for_match,sent_at,decided_at')
+  const { data, error } = await db.from('maktoub_introductions').select('id,match_first_name,status,teaser,for_client,for_match,sent_at,decided_at,client_approved_at,client_feedback,client_feedback_at')
     .eq('enrolment_id', en.id).in('status', ['sent', 'accepted', 'declined']).order('created_at')
   if (error) throw error
   return (data || []).map(i => {
@@ -445,19 +445,20 @@ async function introsFor(en: Record<string, any>) {
       profile: revealed ? { first_name: i.match_first_name, ...i.for_client } : null,
       accepted_at: revealed ? i.decided_at : null,
       about_you: i.status === 'declined' ? null : i.for_match,
+      approved_at: i.client_approved_at, feedback: i.client_feedback, feedback_at: i.client_feedback_at,
     }
   })
 }
 
 // What she agrees to when she says yes. The exact text is hashed and stored with her decision.
 const INTRO_CONSENT = {
-  version: 'MKT-INTRO-2026-12-v1',
+  version: 'MKT-INTRO-2026-12-v2',
   title: 'Your introduction: what happens when you say yes',
   text: [
     'When you say yes, Maktoub shares the profile shown on this page as "What he will see about you" with him, and nothing more. Your family name, phone number, photographs and contact details are not shared.',
     'He is a Maktoub client who has agreed in writing to keep the identity of anyone introduced to him confidential, and to treat every introduction with respect and discretion.',
     'In the same way, you agree to keep anything you learn about him through Maktoub confidential.',
-    'Deena then speaks with you before anything is arranged. Nothing about a meeting is decided without you, and you can step back at any point by telling Maktoub.',
+    'Maktoub then speaks with you before anything is arranged. Nothing about a meeting is decided without you, and you can step back at any point by telling Maktoub.',
     'Maktoub keeps a record of your decision and of this text, privately, to show what you agreed to.',
   ].join('\n\n'),
 }
@@ -468,9 +469,9 @@ async function introAction(body: Record<string, any>, req: Request, origin: stri
   if (typeof t !== 'string' || !TOKEN_RE.test(t)) { if (await limited('intro-bad:' + ip, 20, 3600)) throw new HttpError(429, 'Too many attempts.'); throw new HttpError(401, 'This private link is not valid.') }
   const { data: i, error } = await db.from('maktoub_introductions').select('*').eq('token_hash', await sha256(t)).maybeSingle()
   if (error) throw error
-  if (!i || i.status === 'draft' || i.status === 'withdrawn') throw new HttpError(401, 'This introduction is no longer open. If you think this is a mistake, message Deena.')
+  if (!i || i.status === 'draft' || i.status === 'withdrawn') throw new HttpError(401, 'This introduction is no longer open. If you think this is a mistake, message Maktoub.')
   const open = i.status === 'sent'
-  if (open && i.token_expires_at && Date.parse(i.token_expires_at) <= Date.now()) throw new HttpError(401, 'This introduction has closed. Message Deena if you would like to talk about it.')
+  if (open && i.token_expires_at && Date.parse(i.token_expires_at) <= Date.now()) throw new HttpError(401, 'This introduction has closed. Message Maktoub if you would like to talk about it.')
   const { data: en } = await db.from('maktoub_enrolments').select('*').eq('id', i.enrolment_id).single()
   const now = new Date().toISOString()
   const sha = await introConsentSha()
@@ -701,6 +702,23 @@ async function clientAction(req: Request, origin: string, ip: string) {
     logEvent(en.id, 'client', 'payment_reported', { note, plan: fresh.payment_plan })
     await alertFounder(fresh, fresh.payment_plan === 'split' ? `First transfer reported 💳 ${money(firstMinor(fresh), fresh.currency)} of ${money(fresh.price_minor, fresh.currency)}` : 'Programme transfer reported 💳 check your bank', note || '')
     return view(fresh)
+  }
+
+  // He reviews his own introduction material (what she will see): approve it, or ask for changes.
+  if (action === 'review_intro') {
+    const id = body?.id
+    if (typeof id !== 'string' || !UUID.test(id)) throw new HttpError(400, 'Introduction required.')
+    const { data: i } = await db.from('maktoub_introductions').select('id,status').eq('id', id).eq('enrolment_id', en.id).maybeSingle()
+    if (!i || !['sent', 'accepted'].includes(i.status)) throw new HttpError(404, 'This introduction is no longer open.')
+    const note = str(body.note, 3000), approve = body.decision === 'approve'
+    if (!approve && body.decision !== 'changes') throw new HttpError(400, 'Please choose.')
+    if (!approve && !note) throw new HttpError(400, 'Please write what you would like changed.')
+    const { error } = await db.from('maktoub_introductions').update({ client_approved_at: approve ? now : null, updated_at: now,
+      ...(note ? { client_feedback: note, client_feedback_at: now } : {}) }).eq('id', i.id)
+    if (error) throw error
+    logEvent(en.id, 'client', approve ? 'introduction_material_approved' : 'introduction_changes_requested', { introduction: i.id })
+    await alertFounder(en, approve ? 'Introduction material approved ✅' : 'Changes requested on his profile ✏️', note || '')
+    return view(await update({ last_seen_at: now }))
   }
 
   if (action === 'save_assessment') {
