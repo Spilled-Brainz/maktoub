@@ -432,6 +432,7 @@ async function getData() {
     $('previewBar').hidden = false;
     return { report: { ...p.data, published_at: p.at }, who: { first_name: p.name || (p.data.meta && p.data.meta.name || '').split(' ')[0], reference: p.reference || '' } };
   }
+  if (params.get('plain') === '1') { const st = document.createElement('style'); st.textContent = '*{font-style:normal!important}'; document.head.append(st); }
   if (params.has('sample')) {
     $('previewBar').hidden = false; $('previewBar').textContent = 'Sample report · fictional client';
     return { report: SAMPLE(), who: { first_name: 'Sample client', reference: 'SAMPLE' } };
