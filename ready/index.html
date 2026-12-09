@@ -1476,7 +1476,7 @@ function renderIntroTab(v) {
     item.className += ' intro'; item.style.marginTop = n ? '14px' : '0'; item.style.padding = '22px';
     item.append(el('p', 'label muted', 'Introduction ' + (words[n] || n + 1)), el('h4', null, 'About her'), st);
     const b = el('button', 'btn ghost', i.profile ? 'Open her profile' : 'About her'); b.type = 'button';
-    const msg = el('p', 'lockmsg', txt === 'Awaiting your approval' ? 'Approve your profile first. Then she reads it.' : 'Pending her approval.'); msg.hidden = true;
+    const msg = el('p', 'lockmsg', txt === 'Awaiting your approval' ? 'Approve your profile first. Finalize your intake. Then she reads it.' : 'Pending her approval.'); msg.hidden = true;
     b.onclick = () => { introSel = i.id; if (i.profile) { introView = 'her'; renderIntroTab(view); } else { msg.hidden = false; } };
     if (i.status !== 'closed') item.append(b, msg);
     item.addEventListener('click', e => { if (e.target === b) return; if (introSel !== i.id) { introSel = i.id; introView = 'you'; renderIntroTab(view); } });
