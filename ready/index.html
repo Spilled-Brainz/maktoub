@@ -102,6 +102,7 @@ section.step{animation:in .4s var(--ease)}
 .mb-by.ar,.qrot figcaption.ar{font-family:var(--arabic);font-size:15px;letter-spacing:0;text-transform:none}
 .qrot blockquote.ar{font-size:19px}
 .mb-by{font-family:var(--serif);font-size:13px;color:#2A2A2A;max-width:34ch}
+.mb-en{font-family:var(--serif);font-style:italic;font-size:15px;line-height:1.4;color:#2A2A2A;max-width:30ch;text-wrap:balance}
 .mb-rule{position:absolute;bottom:16px;left:50%;width:30px;height:1.5px;margin-left:-15px;background:var(--ink)}
 @media(prefers-reduced-motion:reduce){.mcard-in{transition:none}.mcard:hover{transform:none}}
 
@@ -642,6 +643,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
        <span class="mface mback">
         <span class="mb-k" lang="ar">مكتوب</span>
         <span class="mb-q" id="hkText"></span>
+        <span class="mb-en" id="hkEn" hidden></span>
         <span class="mb-by" id="hkBy"></span>
         <span class="mb-rule"></span>
        </span>
@@ -950,6 +952,7 @@ function hikmaCard(list) {
   const deck = list.filter(x => !x[1].startsWith('Science')), day = Math.floor((Date.now() + 3 * 3600e3) / 86400e3), q = deck[day % deck.length];
   const by = q[1].split(',')[0];
   putText($('hkText'), q[0]); $('hkText').classList.toggle('long', !isAr(q[0]) && q[0].length > 90); putText($('hkBy'), (isAr(by) ? '' : '— ') + by);
+  $('hkEn').textContent = q[2] || ''; $('hkEn').hidden = !q[2];
 }
 $('mcard').addEventListener('click', () => { const c = $('mcard'), on = !c.classList.contains('on'); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); c.setAttribute('aria-label', on ? 'Turn your Maktoub card back' : 'Turn over your Maktoub card'); });
 
@@ -1013,7 +1016,8 @@ function apply(v, goTo) {
   renderIntros(v, $('introProp'), 'proposal');
   if (cu.hero) { $('heroLead').textContent = cu.hero[0]; $('heroSub').textContent = cu.hero[1]; }
   if (cu.title) $('heroWord').firstChild.nodeValue = cu.title;
-  if (cu.h1) document.querySelector('#s1 h1').textContent = cu.h1; // a headline of its own, without the name
+  if (cu.h1) document.querySelector('#s1 h1').textContent = cu.h1;
+  if (cu.no_photo) $('heroPhoto').hidden = true; // a headline of its own, without the name
   $('footNote').hidden = !!cu.no_footer_note;
   const verse = mm && cu.verse; $('tierVerse').hidden = !verse;
   if (verse) { const q = el('p', 'vq', verse.ar); q.lang = 'ar'; q.dir = 'rtl'; $('tierVerse').replaceChildren(q, el('p', 've', verse.en), el('p', 'label muted', verse.by)); }
