@@ -1417,7 +1417,7 @@ function renderIntros(v, box, where) {
   box.hidden = !list.length; if (!list.length) { box.replaceChildren(); return; }
   const kids = [];
   if (where === 'portal') { const head = el('div', 'section-head rule'); head.style.marginTop = '40px'; head.append(el('h3', null, 'Your introductions'), el('span', 'label muted', 'Private to you')); head.firstChild.style.margin = '0'; kids.push(head); }
-  else kids.push(el('p', 'label muted', 'Already in mind'));
+  else kids.push(el('p', 'label muted', 'Introduction pending'));
   list.forEach((i, n) => {
     const card = el('article', 'intro'), ord = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'][n] || 'next';
     if (i.status === 'closed') {
