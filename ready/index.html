@@ -282,6 +282,31 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
 .inv-paid{border:1px solid var(--ok);color:var(--ok);padding:6px 12px;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
 .inv-meta{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0;font-size:15px}
 .inv-meta dt{color:var(--smoke);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding-top:2px}.inv-meta dd{margin:0}
+/* introductions: quieter than the rest of the page on purpose */
+.intro{border:1px solid var(--hair);background:#FBFBF9;padding:clamp(24px,4.4vw,48px);margin-top:18px}
+.intro .state{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--smoke);margin:0}
+.intro .state i{width:7px;height:7px;border-radius:50%;background:#B9B9B4;flex:none}
+.intro .state.wait i{background:var(--navy);animation:breathe 2.8s ease-in-out infinite}.intro .state.yes i{background:var(--ok)}
+@keyframes breathe{0%,100%{opacity:.25}50%{opacity:1}}
+.intro .who{font-family:var(--serif);font-weight:400;font-size:clamp(46px,8vw,76px);line-height:1;letter-spacing:-.025em;margin:22px 0 10px}
+.intro .head{font-family:var(--serif);font-style:italic;font-size:clamp(22px,3vw,29px);line-height:1.3;letter-spacing:-.01em;color:#2E2C29;max-width:28ch;margin:18px 0 0}
+.intro .qual{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0;list-style:none}
+.intro .qual li{border:1px solid var(--hair);border-radius:999px;padding:6px 13px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#4A4845}
+.intro .lines{display:grid;grid-template-columns:1fr;margin:28px 0 0;border-top:1px solid var(--hair)}
+.intro .lines div{display:grid;grid-template-columns:1fr;gap:2px;padding:14px 0;border-bottom:1px solid var(--hair)}
+.intro .lines dt{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--smoke)}.intro .lines dd{margin:0;font-size:17px;line-height:1.5;color:#2E2C29}
+.intro .by{font-family:var(--serif);font-size:19px;line-height:1.55;color:#34322F;white-space:pre-line;margin:28px 0 0;max-width:58ch}
+.intro .by small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--smoke);margin-top:12px}
+.intro .q{font-family:var(--serif);font-style:italic;font-size:clamp(20px,2.6vw,24px);line-height:1.4;margin:28px 0 0;padding-left:18px;border-left:1px solid var(--grey);color:#2E2C29}
+.intro .veil{margin:26px 0 0;font-size:15px;color:var(--smoke);max-width:52ch}
+.intro details{background:transparent;margin-top:26px}.intro details .inner{padding:4px 18px 20px}
+.intro details .head{font-size:21px}
+.privacy-list{list-style:none;margin:30px 0 0;padding:0;border-top:1px solid var(--hair-night)}
+.privacy-list li{display:grid;grid-template-columns:1fr;gap:4px;padding:18px 0;border-bottom:1px solid var(--hair-night)}
+.privacy-list b{font-weight:500;font-size:19px;letter-spacing:-.01em;color:var(--white)}.privacy-list span{color:#CFCFCB;font-size:16px;line-height:1.5;max-width:60ch}
+.sample{display:grid;grid-template-columns:1fr;gap:18px;align-items:end;border-top:1px solid var(--ink);padding-top:22px}
+.sample a.btn{margin-top:0;max-width:360px}
+@media(min-width:760px){.intro .lines div{grid-template-columns:180px 1fr;gap:16px}.privacy-list li{grid-template-columns:260px 1fr;gap:24px}.sample{grid-template-columns:1fr auto}}
 @media(min-width:760px){
   .hero-grid{grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:clamp(28px,5vw,80px)}
   .cols.three{grid-template-columns:repeat(3,1fr)}.cols.two{grid-template-columns:1fr 1fr}
@@ -339,6 +364,8 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
     <div class="notice" id="briefText" style="white-space:pre-line;font-family:var(--sans);font-size:19px;line-height:1.5"></div>
     <p class="label muted" id="briefBy">Deena</p>
    </div>
+
+   <div class="wrap grain narrow" id="introProp" hidden style="padding-top:0"></div>
 
 
    <div class="night grain">
@@ -528,6 +555,8 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
       <li><span class="label">05</span><span><b>Review</b>What you learned, what changed, what comes next.</span><span class="dur">End of term</span></li>
      </ol></div>
 
+     <div class="rule" id="mmSample" hidden></div>
+
      <div class="rule rhythm" id="mmRhythm" hidden></div>
 
      <div class="rule"><div class="cols two">
@@ -546,6 +575,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
       <li>Blood results, if requested, are uploaded privately in your portal and deleted within 14 days.</li>
      </ul></div>
     </div>
+    <div class="night grain" id="mmPrivacy" hidden><div class="wrap" id="mmPrivacyIn"></div></div>
    </div>
    <div class="wrap narrow hikma" id="hikma">
     <p class="hikma-q" lang="ar" dir="rtl">حكمتك اليوم</p>
@@ -653,6 +683,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
       <div class="tile dark" id="clock"></div>
       <div class="tile"><h3>Your path</h3><ol class="track" id="track"></ol></div>
 
+      <div class="wide" id="introWrap" hidden style="margin-bottom:28px"></div>
       <div class="wide" id="balanceWrap" hidden></div>
       <div class="wide rhythm" id="rhythmWrap" hidden></div>
 
@@ -678,6 +709,8 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
         <p class="notice" id="medBlocked" hidden>Your health information consent needs a quick update before you upload. We will send it to you.</p>
         <ol class="steps" id="medList" style="margin-top:22px"></ol>
       </div>
+
+      <div class="wide" id="assessWrap" hidden></div>
 
       <div class="wide" id="voiceWrap">
         <div class="section-head rule" style="margin-top:40px"><h3 style="margin:0">Voice analysis</h3><span class="label muted" id="voiceState"></span></div>
@@ -911,7 +944,10 @@ function apply(v, goTo) {
     $('ill1').textContent = 'Your reading'; $('ill2').textContent = 'The right introduction';
     renderTiers(v);
   }
-  const cu = (v.tiers || []).find(t => t.steps || t.built || t.bounds || t.hero || t.principle) || {};
+  const custom = t => t.steps || t.built || t.bounds || t.hero || t.principle;
+  const cu = (v.tiers || []).find(t => t.code === v.tier && custom(t)) || (v.tiers || []).find(custom) || {}; // the chosen path's own content first
+  renderPrivacy(cu, mm); renderSample(cu, mm);
+  renderIntros(v, $('introProp'), 'proposal');
   if (cu.hero) { $('heroLead').textContent = cu.hero[0]; $('heroSub').textContent = cu.hero[1]; }
   if (cu.title) $('heroWord').firstChild.nodeValue = cu.title;
   if (cu.page_label) { $('propLabel').textContent = cu.page_label; document.title = cu.page_label + ' | Maktoub'; }
@@ -977,7 +1013,8 @@ function apply(v, goTo) {
   $('feeNote').textContent = combined ? v.programme.price + ' programme + ' + v.programme.voice_fee + ' voice analysis. One bank transfer, verified by hand.' : 'One bank transfer, verified by hand against our statement.';
   $('payIntro').textContent = (combined ? 'Transfer ' + total + ' (programme and voice analysis)' : 'Transfer the programme fee') + ' to the account below, then let us know here. Preparation begins once we have verified it.';
   $('payBtn').textContent = combined ? 'I have transferred ' + total : 'I have completed the transfer';
-  const plain = isMM(v) && !(v.documents || []).some(d => d.kind === 'health_consent'); // transfer details only, no amounts
+  const showAmount = (v.tiers || []).some(t => t.show_amount);
+  const plain = isMM(v) && !(v.documents || []).some(d => d.kind === 'health_consent') && !showAmount; // transfer details only, no amounts
   if (plain) { $('payHead').textContent = 'Transfer details.'; $('feeBox').hidden = true; $('payIntro').textContent = 'Use the account below for your transfer, then let us know here.'; }
   $('bankCard').hidden = !bank; $('bankPending').hidden = !!bank;
   if (bank) {
@@ -1190,6 +1227,8 @@ function renderPortal(v) {
     ['Tech integration', at('start_confirmed'), 'Your portal and Telegram bot, set up together' + (v.planning_meeting_at && !v.planning_meeting_completed_at ? ' · ' + fmtDate(v.planning_meeting_at) : '') + '.'],
     ['Day 1', at('active'), v.progress && v.progress.start_date ? fmtDay(v.progress.start_date) + '.' : 'The 90 days begin on the date we agree.'],
   ];
+  ((selTier(v) || {}).track || []).forEach((x, n) => { if (x && steps[n]) { steps[n][0] = x[0]; steps[n][2] = x[1]; } }); // a programme's own path wording
+  if (waived(v) && !(selTier(v) || {}).track) { steps[1] = ['Intake and assessment', !!v.intake_submitted_at && at('bot_configuration'), 'Your intake, and a private conversation with your independent assessor.']; steps[2] = ['Your verification', at('bot_configuration'), 'Assessment complete, and your preferences set out together.']; }
   let nowSet = false;
   $('track').replaceChildren(...steps.map(([label, done, sub]) => {
     const li = el('li', done ? 'done' : (!nowSet ? (nowSet = true, 'now') : ''));
@@ -1207,6 +1246,8 @@ function renderPortal(v) {
   else if (v.stage === 'completed') next = 'Ninety days, done. Keep running the system.';
   else next = 'Your programme is being prepared. We will confirm your start date with you.';
   $('nextStep').textContent = next;
+  renderIntros(v, $('introWrap'), 'portal');
+  renderAssessment(v);
   renderBalance(v);
   renderRhythm(v, $('rhythmWrap'));
   renderSystem(v);
@@ -1226,6 +1267,83 @@ function renderPortal(v) {
     pbtn.onclick = () => { a.classList.add('printing'); window.print(); a.classList.remove('printing'); };
     a.append(head, meta, pbtn); return a;
   }));
+}
+
+// ---------- without voice analysis: an independent assessment takes its place ----------
+const selTier = v => (v.tiers || []).find(t => t.code === v.tier) || null;
+const waived = v => !!(selTier(v) || {}).voice_waived;
+function renderAssessment(v) {
+  const box = $('assessWrap'), t = selTier(v), a = t && t.voice_waived && t.assessment;
+  box.hidden = !a; if (!a) return;
+  const head = el('div', 'section-head rule'); head.style.marginTop = '40px';
+  head.append(el('h3', null, a.title || 'Your independent assessment'), el('span', 'label muted', a.state || 'In place of voice analysis')); head.firstChild.style.margin = '0';
+  const p = el('p', 'muted', a.text); p.style.maxWidth = '56ch';
+  const ul = el('ul', 'ticks'); (a.points || []).forEach(x => ul.append(el('li', null, x)));
+  box.replaceChildren(head, p, ul);
+}
+
+// ---------- privacy, and the sample report ----------
+function renderPrivacy(cu, mm) {
+  const box = $('mmPrivacy'), pv = mm && cu.privacy; box.hidden = !pv; if (!pv) return;
+  const head = el('div', 'section-head'); head.append(el('p', 'label', pv.label || 'Your privacy'), el('p', 'label muted', pv.sub || 'By design'));
+  const h = el('h2', null, pv.title || 'Discretion is the method.'); h.style.cssText = 'max-width:16ch;margin-top:8px';
+  const ul = el('ul', 'privacy-list'); pv.items.forEach(([k, d]) => { const li = el('li'); li.append(el('b', null, k), el('span', null, d)); ul.append(li); });
+  $('mmPrivacyIn').replaceChildren(head, h, ul);
+}
+function renderSample(cu, mm) {
+  const box = $('mmSample'), sm = mm && cu.sample; box.hidden = !sm; if (!sm) return;
+  const left = el('div'); left.append(el('h3', null, sm.label || 'Your report'), el('p', 'lead', sm.title), el('p', 'muted', sm.text));
+  left.children[1].style.maxWidth = '24ch'; left.children[2].style.cssText = 'max-width:52ch;margin-top:12px';
+  const a = el('a', 'btn ghost', sm.cta || 'See a sample report →'); a.href = sm.href || '/ready/report/?sample'; a.target = '_blank'; a.rel = 'noopener';
+  const wrap = el('div', 'sample'); wrap.append(left, a); box.replaceChildren(wrap);
+}
+
+// ---------- introductions ----------
+// Pending: a teaser only, no name. Her profile opens once she has said yes and his agreement is signed.
+function profileEls(pf, opts = {}) {
+  const out = [];
+  if (opts.name) out.push(el('p', 'who', opts.name));
+  if (pf.headline) out.push(el('p', 'head', pf.headline));
+  if (pf.qualities && pf.qualities.length) { const ul = el('ul', 'qual'); pf.qualities.forEach(q => ul.append(el('li', null, q))); out.push(ul); }
+  if (pf.lines && pf.lines.length) { const dl = el('dl', 'lines'); pf.lines.forEach(([k, d]) => { const r = el('div'); r.append(el('dt', null, k), el('dd', null, d)); dl.append(r); }); out.push(dl); }
+  if (pf.quote) { const q = el('p', 'q', '“' + pf.quote + '”'); out.push(q); }
+  if (pf.note && !opts.noNote) { const n = el('p', 'by', pf.note); n.append(el('small', null, pf.note_by || 'Deena')); out.push(n); }
+  return out;
+}
+function renderIntros(v, box, where) {
+  const list = (v.introductions || []).filter(i => i.status !== 'closed' || where === 'portal');
+  box.hidden = !list.length; if (!list.length) { box.replaceChildren(); return; }
+  const kids = [];
+  if (where === 'portal') { const head = el('div', 'section-head rule'); head.style.marginTop = '40px'; head.append(el('h3', null, 'Your introductions'), el('span', 'label muted', 'Private to you')); head.firstChild.style.margin = '0'; kids.push(head); }
+  else kids.push(el('p', 'label muted', 'Already in mind'));
+  list.forEach((i, n) => {
+    const card = el('article', 'intro'), ord = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'][n] || 'next';
+    if (i.status === 'closed') {
+      card.append(el('p', 'state', 'Closed'), el('p', 'head', 'This introduction will not go ahead. Your next one is being prepared.'));
+      kids.push(card); return;
+    }
+    if (i.profile) {
+      const st = el('p', 'state yes'); st.prepend(el('i')); st.append('She said yes');
+      card.append(st, ...profileEls(i.profile, { name: i.profile.first_name }));
+      card.append(el('p', 'veil', i.profile.next || 'Deena will be in touch to talk it through with you before anything is arranged. Her family name and contact details are shared only when you are both ready.'));
+    } else {
+      const st = el('p', 'state wait'); st.prepend(el('i')); st.append(i.awaiting_signature ? 'She said yes · opens once you sign' : 'Awaiting her yes');
+      card.append(st, el('p', 'who', 'Your ' + ord + ' introduction'));
+      card.lastChild.style.fontSize = 'clamp(34px,5.4vw,52px)';
+      if (i.teaser) card.append(...profileEls(i.teaser));
+      card.append(el('p', 'veil', i.awaiting_signature
+        ? 'She has seen your profile and said yes. Her name and profile open here as soon as your agreement is signed.'
+        : 'She is reading your profile now. Her name and profile open here only once she has said yes, and nothing about you goes further until then.'));
+    }
+    if (i.about_you) {
+      const det = el('details'), sum = el('summary', null, 'What she sees about you'), inner = el('div', 'inner');
+      inner.append(el('p', 'muted small', 'Word for word, including Deena’s note to her. No family name, photographs, employer or contact details.'), ...profileEls(i.about_you, { name: i.about_you.initial }));
+      inner.querySelector('.who') && (inner.querySelector('.who').style.fontSize = '44px');
+      det.append(sum, inner); card.append(det);
+    }
+    kids.push(card);
+  });
+  box.replaceChildren(...kids);
 }
 
 // ---------- second transfer (two-transfer plan) ----------
@@ -1297,8 +1415,10 @@ function renderSystem(v) {
   const vs = v.voice.status, voiceOn = ['requested', 'payment_reported', 'paid', 'included'].includes(vs);
   const leanMM = isMM(v) && !(v.documents || []).some(d => d.kind === 'health_consent');
   const rows = isMM(v) ? [
+    waived(v) ? ['Independent assessment', at('bot_configuration') ? 'Complete' : 'Arranged after your transfer', 'A private conversation with an independent assessor, in place of voice analysis. It stays with Maktoub.', at('bot_configuration')] :
     ['Voice analysis', v.voice.report_ready ? 'Report ready' : v.voice.recording ? 'Being analysed' : voiceOn ? 'Record in your portal' : 'Optional add-on', (leanMM ? 'About two minutes' : 'Two minutes') + ' of your voice, read across six chapters. Your report appears here.', !!v.voice.report_ready],
     [leanMM ? 'Your intake' : 'Mind and body intake', v.intake_submitted_at ? 'Received' : 'To complete', leanMM ? 'You, your transition, your mindset and your week. It shapes your month and the search.' : 'Mindset, movement, food, sleep and recovery. It decides the protocol we recommend.', !!v.intake_submitted_at],
+    leanMM && (selTier(v) || {}).track && selTier(v).track[3] ? [selTier(v).track[3][0], at('portal_ready') ? 'Done' : 'After your verification', selTier(v).track[3][1], at('portal_ready')] :
     leanMM ? ['Your deprogramming month', at('portal_ready') ? 'Under way' : 'After your reading', 'One objective, agreed after your reading, closed with a follow-up session.', at('active')] : ['Mindset review and support', at('active') ? 'Ongoing' : 'After your reading', 'Reviews at points we agree, and support through the search.', at('active')],
     ...(leanMM ? [] : [['Your recommended protocol', at('portal_ready') ? 'Ready' : 'After your reading', 'The exact programme we recommend for your body and mind.', at('portal_ready')]]),
     ['Introductions', at('active') ? 'Active' : 'From your start date', 'Every introduction is screened, identity-verified and only made with your approval.', at('active')],
@@ -1446,8 +1566,8 @@ $('medBtn').addEventListener('click', async () => {
 // ---------- voice ----------
 function renderVoice(v) {
   const s = v.voice.status, active = ['requested', 'payment_reported', 'paid', 'included'].includes(s);
-  $('voiceWrap').hidden = !v.programme.voice_fee;
-  $('voiceOffer').hidden = active;
+  $('voiceWrap').hidden = !v.programme.voice_fee && s !== 'included'; // included voice shows even when no add-on price exists
+  $('voiceOffer').hidden = active || !v.programme.voice_fee;
   const hasRec = !!v.voice.recording;
   $('voiceRec').hidden = !active || hasRec || v.voice.report_ready;
   $('voiceDone').hidden = !hasRec || v.voice.report_ready;

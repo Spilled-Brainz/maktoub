@@ -178,6 +178,15 @@ async function programme(code: string) {
   if (error || !data) throw new Error('programme unavailable')
   return data
 }
+// A programme may carry its own payee (another account, its own seller name), e.g. a UAE account for one client.
+// It replaces the global bank details for that programme only; transfers stay blocked until it is verified.
+function withPayee(p: Record<string, any>, s: Record<string, any>) {
+  const y = p?.payee
+  if (!y || typeof y !== 'object') return s
+  return { ...s, provider_legal_name: y.provider_name || s.provider_legal_name, provider_registration: y.provider_registration ?? null,
+    bank_account_name: y.account_name || null, bank_name: y.bank_name || null, bank_iban: y.iban || null, bank_swift: y.swift || null,
+    bank_verified_at: y.verified_at || null }
+}
 const bankReady = (s: Record<string, any>) => !!(s.bank_verified_at && s.bank_account_name && s.bank_name && s.bank_iban)
 const readyForReal = (p: Record<string, any>, s: Record<string, any>) => bankReady(s) && !!s.provider_legal_name && !!p.documents_approved_at
 
@@ -357,8 +366,10 @@ function cleanIntake(raw: unknown) {
   }
   return out
 }
-function intakeProblems(i: Record<string, any>) {
-  const missing = FIELDS.filter(f => f.req && (i[f.k] === undefined || i[f.k] === '')).map(f => f.n || f.l.toLowerCase())
+// Sections a programme hides (tier `intake_skip`, as the portal reads it) are never required.
+const intakeSkipOf = (p: Record<string, any>) => ((p.tiers || []).find((t: Record<string, any>) => t.intake_skip) || {}).intake_skip || []
+function intakeProblems(i: Record<string, any>, skip: string[] = []) {
+  const missing = INTAKE.filter(s => !skip.includes(s.id)).flatMap(s => s.fields).filter(f => f.req && (i[f.k] === undefined || i[f.k] === '')).map(f => f.n || f.l.toLowerCase())
   if (i.full_name && !/\s/.test(i.full_name)) missing.push('your family name')
   if (i.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email)) missing.push('a valid email')
   if (i.dob) { const age = (Date.now() - Date.parse(i.dob + 'T00:00:00Z')) / (365.25 * 86400e3); if (!(age >= 18 && age < 100)) missing.push('a date of birth showing you are 18 or over') }
@@ -417,6 +428,92 @@ function progress(en: Record<string, any>, p: Record<string, any>) {
     percent: Math.round((day / total) * 100),
   }
 }
+// ---------- introductions ----------
+// The client sees an introduction as pending (a teaser, no name) until she says yes on her own private link.
+// Her profile opens in his portal only once she has said yes AND his agreement is signed (confidentiality clause).
+// A declined introduction shows him only that the next one is being prepared: her decision is never attributed.
+async function introsFor(en: Record<string, any>) {
+  const { data, error } = await db.from('maktoub_introductions').select('id,match_first_name,status,teaser,for_client,for_match,sent_at,decided_at')
+    .eq('enrolment_id', en.id).in('status', ['sent', 'accepted', 'declined']).order('created_at')
+  if (error) throw error
+  return (data || []).map(i => {
+    const revealed = i.status === 'accepted' && !!en.signed_at
+    return {
+      id: i.id, status: i.status === 'declined' ? 'closed' : i.status, sent_at: i.sent_at,
+      teaser: i.status === 'declined' ? null : i.teaser,
+      awaiting_signature: i.status === 'accepted' && !en.signed_at,
+      profile: revealed ? { first_name: i.match_first_name, ...i.for_client } : null,
+      accepted_at: revealed ? i.decided_at : null,
+      about_you: i.status === 'declined' ? null : i.for_match,
+    }
+  })
+}
+
+// What she agrees to when she says yes. The exact text is hashed and stored with her decision.
+const INTRO_CONSENT = {
+  version: 'MKT-INTRO-2026-12-v1',
+  title: 'Your introduction: what happens when you say yes',
+  text: [
+    'When you say yes, Maktoub shares the profile shown on this page as "What he will see about you" with him, and nothing more. Your family name, phone number, photographs and contact details are not shared.',
+    'He is a Maktoub client who has agreed in writing to keep the identity of anyone introduced to him confidential, and to treat every introduction with respect and discretion.',
+    'In the same way, you agree to keep anything you learn about him through Maktoub confidential.',
+    'Deena then speaks with you before anything is arranged. Nothing about a meeting is decided without you, and you can step back at any point by telling Maktoub.',
+    'Maktoub keeps a record of your decision and of this text, privately, to show what you agreed to.',
+  ].join('\n\n'),
+}
+const introConsentSha = () => sha256(INTRO_CONSENT.version + '\n' + INTRO_CONSENT.title + '\n' + INTRO_CONSENT.text)
+
+async function introAction(body: Record<string, any>, req: Request, origin: string, ip: string) {
+  const t = body?.intro_token
+  if (typeof t !== 'string' || !TOKEN_RE.test(t)) { if (await limited('intro-bad:' + ip, 20, 3600)) throw new HttpError(429, 'Too many attempts.'); throw new HttpError(401, 'This private link is not valid.') }
+  const { data: i, error } = await db.from('maktoub_introductions').select('*').eq('token_hash', await sha256(t)).maybeSingle()
+  if (error) throw error
+  if (!i || i.status === 'draft' || i.status === 'withdrawn') throw new HttpError(401, 'This introduction is no longer open. If you think this is a mistake, message Deena.')
+  const open = i.status === 'sent'
+  if (open && i.token_expires_at && Date.parse(i.token_expires_at) <= Date.now()) throw new HttpError(401, 'This introduction has closed. Message Deena if you would like to talk about it.')
+  const { data: en } = await db.from('maktoub_enrolments').select('*').eq('id', i.enrolment_id).single()
+  const now = new Date().toISOString()
+  const sha = await introConsentSha()
+  const out = (row: Record<string, any>) => json({
+    first_name: row.match_first_name, status: row.status, decided_at: row.decided_at, is_test: row.is_test,
+    him: row.for_match, you: row.for_client, note: row.match_note,
+    consent: { ...INTRO_CONSENT, sha256: sha },
+  }, 200, origin)
+
+  if (body.action === 'intro_load') {
+    if (body.preview === true) return out(i)
+    const { data: fresh, error: uErr } = await db.from('maktoub_introductions').update({ last_seen_at: now, ...(i.first_opened_at ? {} : { first_opened_at: now }) }).eq('id', i.id).select('*').single()
+    if (uErr) throw uErr
+    if (!i.first_opened_at && en) await alertFounder(en, `${i.match_first_name} opened her introduction 👀`, 'She is reading his profile now.')
+    return out(fresh)
+  }
+
+  if (body.action === 'intro_decide') {
+    if (!open) return out(i)
+    if (await limited('intro-decide:' + i.id, 10, 3600)) throw new HttpError(429, 'Too many attempts. Please wait a few minutes.')
+    const decision = body.decision
+    if (decision !== 'accept' && decision !== 'decline') throw new HttpError(400, 'Please choose.')
+    const note = str(body.note, 2000)
+    const changes: Record<string, unknown> = { status: decision === 'accept' ? 'accepted' : 'declined', decided_at: now, updated_at: now, match_note: note }
+    if (decision === 'accept') {
+      const name = str(body.name, 150)
+      if (!name || name.replace(/[^\p{L}]/gu, '').length < 2) throw new HttpError(400, 'Please type your name to confirm.')
+      if (body.consent !== true || body.consent_sha256 !== sha) throw new HttpError(409, 'Please read the note above again, then confirm.')
+      Object.assign(changes, { consent_version: INTRO_CONSENT.version, consent_sha256: sha, consent_name: name,
+        consent_ip_hash: await sha256('ip:' + ip), consent_user_agent: (req.headers.get('user-agent') || '').slice(0, 400) })
+    }
+    const { data: fresh, error: uErr } = await db.from('maktoub_introductions').update(changes).eq('id', i.id).eq('status', 'sent').select('*').single()
+    if (uErr) throw uErr
+    if (en) {
+      logEvent(en.id, 'system', decision === 'accept' ? 'introduction_accepted' : 'introduction_declined', { introduction: i.id })
+      await alertFounder(en, decision === 'accept' ? `${i.match_first_name} said yes ✨` : `${i.match_first_name} said not this time`,
+        [note ? 'Her note: ' + note : '', decision === 'accept' ? (en.signed_at ? 'Her profile is now open in his portal.' : 'Her profile opens in his portal once he signs.') : 'His portal now says the next introduction is being prepared.'].filter(Boolean).join('\n'))
+    }
+    return out(fresh)
+  }
+  throw new HttpError(400, 'Invalid request.')
+}
+
 async function clientView(en: Record<string, any>, p: Record<string, any>, s: Record<string, any>) {
   const docs = await documents(p, s, { minor: en.price_minor, currency: en.currency }, en.tier)
   const bank = bankReady(s) ? { account_name: s.bank_account_name, bank_name: s.bank_name, iban: s.bank_iban, swift: s.bank_swift } : null
@@ -459,6 +556,7 @@ async function clientView(en: Record<string, any>, p: Record<string, any>, s: Re
     medical_status: en.medical_status,
     progress: progress(en, p), paused: en.stage === 'paused',
     invoices, report, assessments: report ? await assessmentsOf(en.id) : [],
+    introductions: await introsFor(en),
     medical: {
       can_upload: !!en.signed_at && !!healthOk?.length, days: MED_DAYS,
       files: (medFiles || []).filter(f => !f.deleted_at).map(({ deleted_at: _d, deleted_by: _b, ...f }) => f),
@@ -494,8 +592,10 @@ async function clientAction(req: Request, origin: string, ip: string) {
   const token = isForm ? form?.get('token') : body?.token
   const action = isForm ? (form?.get('kind') === 'medical' ? 'medical_upload' : 'voice') : String(body?.action || '')
   if (typeof token === 'string' && !TOKEN_RE.test(token) && await limited('prg-bad:' + ip, 20, 3600)) throw new HttpError(429, 'Too many attempts.')
+  if (!isForm && action.startsWith('intro_')) return introAction(body, req, origin, ip)
   const en = await loadInvite(token)
-  const [p, s] = await Promise.all([programme(en.programme_code), bankSettings()])
+  const [p, s0] = await Promise.all([programme(en.programme_code), bankSettings()])
+  const s = withPayee(p, s0)
   const now = new Date().toISOString()
   const update = async (changes: Record<string, unknown>) => {
     const { data, error } = await db.from('maktoub_enrolments').update(changes).eq('id', en.id).select('*').single()
@@ -515,7 +615,9 @@ async function clientAction(req: Request, origin: string, ip: string) {
     if (en.signed_at) throw new HttpError(409, 'Your option is already confirmed in your signed agreement.')
     const t = tierOf(p, body.tier)
     if (!t) throw new HttpError(400, 'Choose one of the options.')
+    // voice_waived: the client chose to go without voice analysis (an independent assessment takes its place).
     const voice = t.voice_included ? { voice_addon_status: 'included', voice_addon_minor: null }
+      : t.voice_waived ? { voice_addon_status: 'declined', voice_addon_minor: null }
       : en.voice_addon_status === 'included' ? { voice_addon_status: 'offered', voice_addon_minor: null } : {}
     const fresh = await update({ tier: t.code, price_minor: t.price_minor, duration_days: Math.round(t.months * 30), ...voice })
     logEvent(en.id, 'client', 'tier_chosen', { tier: t.code })
@@ -628,7 +730,7 @@ async function clientAction(req: Request, origin: string, ip: string) {
     if (en.intake_submitted_at) throw new HttpError(409, 'Your intake has already been submitted. Message us if something has changed.')
     const intake = cleanIntake(body.intake)
     if (body.submit === true) {
-      const missing = intakeProblems(intake)
+      const missing = intakeProblems(intake, intakeSkipOf(p))
       if (missing.length) throw new HttpError(400, 'Please add ' + missing.join(', ') + '.')
       const fresh = await update({ intake, intake_saved_at: now, intake_submitted_at: now, ...(intake.timezone && intake.timezone !== 'Other' ? { timezone: intake.timezone } : {}) })
       logEvent(en.id, 'client', 'intake_submitted')

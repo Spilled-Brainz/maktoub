@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F5F1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>An introduction | Maktoub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&text=%D9%85%D9%83%D8%AA%D9%88%D8%A8&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F6F5F1;--paper-2:#ECEBE6;--ink:#1A1918;--soft:#3A3835;--smoke:#76736E;--hair:#DAD8D2;--navy:#1F3FD6;--ok:#2f6b4f;--err:#9b2c2c;
+  --sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--serif:"Newsreader","Iowan Old Style","Times New Roman",serif;--wordmark:"Aref Ruqaa","Geeza Pro",Arial,serif;
+  --pad:clamp(22px,5vw,64px);--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box}html{background:var(--paper);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}button,input,textarea{font:inherit;color:inherit}::selection{background:var(--ink);color:var(--paper)}
+:focus-visible{outline:1.5px solid var(--navy);outline-offset:3px}
+.label{font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--smoke);margin:0}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px var(--pad);border-bottom:1px solid var(--hair)}
+.mark{font-family:var(--wordmark);font-size:26px;line-height:1;text-decoration:none;color:var(--ink)}
+main{max-width:760px;margin:0 auto;padding:0 var(--pad)}
+section{padding:clamp(56px,10vw,120px) 0;border-bottom:1px solid var(--hair);animation:in .7s var(--ease) both}
+section:last-child{border-bottom:0}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h1{font-family:var(--serif);font-weight:300;font-size:clamp(46px,9vw,88px);line-height:1.02;letter-spacing:-.03em;margin:26px 0 0}
+h1 em{font-style:italic}
+h2{font-family:var(--serif);font-weight:300;font-size:clamp(34px,6vw,54px);line-height:1.05;letter-spacing:-.02em;margin:18px 0 0}
+.lede{font-family:var(--serif);font-size:clamp(20px,2.6vw,24px);line-height:1.5;color:var(--soft);max-width:34ch;margin:30px 0 0}
+.letter{font-family:var(--serif);font-size:clamp(19px,2.3vw,22px);line-height:1.65;color:var(--soft);white-space:pre-line;margin:28px 0 0}
+.sign{font-family:var(--serif);font-style:italic;font-size:22px;margin:22px 0 0}
+.who{font-family:var(--serif);font-weight:300;font-size:clamp(64px,13vw,120px);line-height:.9;letter-spacing:-.04em;margin:26px 0 0}
+.head{font-family:var(--serif);font-style:italic;font-weight:300;font-size:clamp(24px,3.4vw,32px);line-height:1.3;letter-spacing:-.01em;margin:20px 0 0;max-width:24ch}
+.qual{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:30px 0 0;padding:0}
+.qual li{border:1px solid var(--hair);border-radius:999px;padding:7px 14px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+.lines{margin:36px 0 0;border-top:1px solid var(--hair)}
+.lines div{display:grid;grid-template-columns:1fr;gap:2px;padding:16px 0;border-bottom:1px solid var(--hair)}
+.lines dt{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--smoke)}.lines dd{margin:0;font-size:18px;color:var(--ink)}
+.q{font-family:var(--serif);font-style:italic;font-weight:300;font-size:clamp(24px,3.6vw,34px);line-height:1.35;margin:44px 0 0;padding:0 0 0 22px;border-left:1px solid var(--ink)}
+.q small{display:block;font-family:var(--sans);font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--smoke);margin-top:12px}
+.mirror{background:#FFFFFE;border:1px solid var(--hair);padding:clamp(24px,5vw,48px);margin-top:30px}
+.mirror .who{font-size:clamp(52px,10vw,84px)}
+.steps{list-style:none;margin:34px 0 0;padding:0;counter-reset:s;border-top:1px solid var(--hair)}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:10px;padding:18px 0;border-bottom:1px solid var(--hair);color:var(--soft)}
+.steps li:before{content:counter(s,decimal-leading-zero);font-size:12px;letter-spacing:.1em;color:var(--smoke);padding-top:4px}
+.steps b{display:block;font-weight:500;color:var(--ink);font-size:18px;margin-bottom:2px}
+details{border:1px solid var(--hair);margin:34px 0 0;background:#FFFFFE}
+summary{cursor:pointer;padding:16px 18px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}summary::after{content:"+"}details[open] summary::after{content:"–"}
+.doc{padding:0 18px 18px;font-size:15.5px;line-height:1.65;color:var(--soft);white-space:pre-line}
+.check{display:grid;grid-template-columns:22px 1fr;gap:14px;align-items:start;padding:18px 0;border-bottom:1px solid var(--hair);font-size:16px;cursor:pointer;margin-top:10px}
+.check input{width:19px;height:19px;margin:3px 0 0;accent-color:var(--ink)}
+label.f{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;margin:28px 0 6px;color:var(--smoke)}
+input[type=text]{width:100%;font-family:var(--serif);font-style:italic;font-size:30px;background:transparent;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:8px 0;-webkit-appearance:none}
+textarea{width:100%;border:1px solid var(--hair);background:#FFFFFE;padding:12px 14px;min-height:96px;resize:vertical;font-size:16px;line-height:1.5}
+input:focus,textarea:focus{outline:none;border-color:var(--navy)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:15px 22px;margin-top:30px;border:1px solid var(--ink);border-radius:0;background:var(--ink);color:var(--paper);font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background .25s,color .25s}
+.btn:hover:not(:disabled){background:#000}.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);margin-top:12px}.btn.ghost:hover{background:var(--paper-2)}
+.err{color:var(--err);font-size:15px;margin-top:14px}
+.small{font-size:14px;color:var(--smoke)}
+.testbar{background:var(--ink);color:var(--paper);font-size:11px;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:6px}
+.gate{min-height:72vh;display:flex;flex-direction:column;justify-content:center;border:0}
+footer{padding:30px var(--pad) 48px;text-align:center;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--smoke)}
+@media(min-width:720px){.lines div{grid-template-columns:200px 1fr;gap:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="testbar" id="testbar" hidden>Synthetic test · not a real introduction</div>
+<header><a class="mark" href="/" lang="ar" aria-label="Maktoub">مكتوب</a><span class="label">Private · for you only</span></header>
+<main>
+  <section class="gate" id="gate">
+    <p class="label">An introduction</p>
+    <h2 id="gateTitle">Opening…</h2>
+    <p class="lede" id="gateText" style="font-size:18px"></p>
+  </section>
+
+  <div id="page" hidden>
+    <section>
+      <p class="label">An introduction</p>
+      <h1><span id="fname"></span>,<br><em>someone I would like you to meet.</em></h1>
+      <p class="letter" id="letter"></p>
+      <p class="sign">Deena</p>
+    </section>
+
+    <section>
+      <p class="label">About him</p>
+      <div id="him"></div>
+    </section>
+
+    <section>
+      <p class="label">If you say yes</p>
+      <h2>What he will see about you.</h2>
+      <p class="lede">Only this, word for word. No family name, photographs or contact details. Read it as he would.</p>
+      <div class="mirror" id="you"></div>
+    </section>
+
+    <section>
+      <p class="label">How it works</p>
+      <h2>Quietly, and at your pace.</h2>
+      <ol class="steps">
+        <li><span><b>You decide here</b>Yes, or not this time. There is no wrong answer, and he never learns why.</span></li>
+        <li><span><b>If yes, he sees your profile</b>Only the words above. He has agreed in writing to keep your identity confidential.</span></li>
+        <li><span><b>Deena speaks with you first</b>Nothing about a meeting is arranged without you, and you can step back at any point.</span></li>
+      </ol>
+    </section>
+
+    <section id="decide">
+      <p class="label">Your answer</p>
+      <h2>Would you like to be introduced?</h2>
+      <details><summary id="cTitle"></summary><div class="doc" id="cText"></div></details>
+      <label class="check"><input type="checkbox" id="cOk"><span>I have read this, and I agree to Maktoub sharing the profile above with him.</span></label>
+      <label class="f" for="cName">Type your name to confirm</label>
+      <input type="text" id="cName" autocomplete="name" autocapitalize="words" spellcheck="false">
+      <label class="f" for="note">A note for Deena <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+      <textarea id="note" maxlength="2000" placeholder="Anything you would like her to know"></textarea>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn" id="yes" disabled>Yes, I would like to be introduced</button>
+      <button class="btn ghost" id="no">Not this time</button>
+      <p class="small" style="margin-top:16px;text-align:center">Questions first? Message Deena directly.</p>
+    </section>
+
+    <section id="done" hidden>
+      <p class="label" id="doneLabel"></p>
+      <h2 id="doneTitle"></h2>
+      <p class="lede" id="doneText"></p>
+    </section>
+  </div>
+</main>
+<footer id="foot" hidden>Maktoub · private introductions</footer>
+
+<script>
+(() => {
+'use strict';
+const API = 'https://pmjvpnqmklxxpswwvbmv.supabase.co/functions/v1/maktoub-programme';
+const KEY = 'maktoub_intro';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const params = new URLSearchParams(location.search);
+const PREVIEW = params.get('preview') === 'founder';
+let token = (params.get('t') || '').trim().toLowerCase(), view = null;
+// The link leaves the address bar on load (no history, no referrer) and stays on this device.
+try { if (token) { sessionStorage.setItem(KEY, token); localStorage.setItem(KEY, token); history.replaceState(null, '', location.pathname + (PREVIEW ? '?preview=founder' : '')); } else token = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || ''; } catch (_) {}
+
+async function call(action, extra) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, intro_token: token, ...(PREVIEW ? { preview: true } : {}), ...extra }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Something went wrong. Please try again.'); e.status = r.status; throw e; }
+  return j;
+}
+function gate(t, x) { $('gate').hidden = false; $('page').hidden = true; $('gateTitle').textContent = t; $('gateText').textContent = x || ''; }
+
+function profile(box, pf, opts = {}) {
+  const kids = [];
+  if (pf.initial || opts.name) kids.push(el('p', 'who', opts.name || pf.initial));
+  if (pf.headline) kids.push(el('p', 'head', pf.headline));
+  if (pf.qualities && pf.qualities.length) { const ul = el('ul', 'qual'); pf.qualities.forEach(q => ul.append(el('li', null, q))); kids.push(ul); }
+  if (pf.lines && pf.lines.length) { const dl = el('dl', 'lines'); pf.lines.forEach(([k, d]) => { const r = el('div'); r.append(el('dt', null, k), el('dd', null, d)); dl.append(r); }); kids.push(dl); }
+  if (pf.quote) { const q = el('p', 'q', '“' + pf.quote + '”'); q.append(el('small', null, pf.quote_by || 'In his own words')); kids.push(q); }
+  if (opts.note && pf.note) { const n = el('p', 'letter', pf.note); n.style.fontSize = '18px'; kids.push(el('p', 'label', opts.note), n); kids[kids.length - 2].style.marginTop = '40px'; }
+  box.replaceChildren(...kids);
+}
+
+function apply(v) {
+  view = v;
+  $('gate').hidden = true; $('page').hidden = false; $('foot').hidden = false;
+  $('testbar').hidden = !v.is_test && !PREVIEW; if (PREVIEW) $('testbar').textContent = 'Founder preview · nothing is recorded';
+  $('fname').textContent = v.first_name;
+  $('letter').textContent = (v.him && v.him.note) || '';
+  profile($('him'), v.him || {});
+  profile($('you'), v.you || {}, { name: v.first_name, note: 'Deena’s note to him' });
+  $('cTitle').textContent = v.consent.title; $('cText').textContent = v.consent.text;
+  const open = v.status === 'sent';
+  $('decide').hidden = !open; $('done').hidden = open;
+  if (!open) {
+    const yes = v.status === 'accepted';
+    $('doneLabel').textContent = yes ? 'You said yes' : 'Not this time';
+    $('doneTitle').textContent = yes ? 'Thank you. Deena will be in touch.' : 'Thank you for telling me.';
+    $('doneText').textContent = yes
+      ? 'He can now see the profile above, and nothing more. Deena will speak with you before anything is arranged.'
+      : 'He will not learn why, and nothing about you has been shared. Your answer stays between us.';
+  }
+}
+const ready = () => { $('yes').disabled = !($('cOk').checked && $('cName').value.trim().replace(/[^\p{L}]/gu, '').length >= 2); };
+$('cOk').addEventListener('change', ready); $('cName').addEventListener('input', ready);
+
+async function decide(decision) {
+  $('err').textContent = '';
+  if (PREVIEW) { $('err').textContent = 'Preview only. Nothing is recorded in preview.'; return; }
+  if (decision === 'decline' && !confirm('Close this introduction? He will not learn why.')) return;
+  const b = $(decision === 'accept' ? 'yes' : 'no'); b.disabled = true;
+  try {
+    apply(await call('intro_decide', { decision, name: $('cName').value.trim(), note: $('note').value.trim(), consent: $('cOk').checked, consent_sha256: view.consent.sha256 }));
+    window.scrollTo({ top: $('done').offsetTop - 40, behavior: 'smooth' });
+  } catch (e) { $('err').textContent = e.message; if (e.status === 409) load(); }
+  finally { b.disabled = false; ready(); }
+}
+$('yes').addEventListener('click', () => decide('accept'));
+$('no').addEventListener('click', () => decide('decline'));
+
+async function load() {
+  if (!token) { gate('Please open your private link.', 'This page opens only from the link Deena sent you.'); return; }
+  try { apply(await call('intro_load')); }
+  catch (e) { gate(e.status === 401 ? 'This introduction is not open.' : 'We could not open this page.', e.message); }
+}
+load();
+})();
+</script>
+</body>
+</html>
