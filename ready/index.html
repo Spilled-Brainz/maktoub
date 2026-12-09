@@ -318,6 +318,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
 .ipanel .review{margin-top:22px;border-top:1px solid var(--ink);padding-top:18px}
 .ipanel .review .row .btn{margin-top:12px}
 @media(min-width:760px){.igrid{grid-template-columns:300px 1fr;gap:34px}}
+.no-italic *{font-style:normal!important}
 /* introductions: quieter than the rest of the page on purpose */
 .intro{border:1px solid var(--hair);background:#FBFBF9;padding:clamp(24px,4.4vw,48px);margin-top:18px}
 .intro .state{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--smoke);margin:0}
@@ -1017,7 +1018,8 @@ function apply(v, goTo) {
   if (cu.hero) { $('heroLead').textContent = cu.hero[0]; $('heroSub').textContent = cu.hero[1]; }
   if (cu.title) $('heroWord').firstChild.nodeValue = cu.title;
   if (cu.h1) document.querySelector('#s1 h1').textContent = cu.h1;
-  if (cu.no_photo) $('heroPhoto').hidden = true; // a headline of its own, without the name
+  if (cu.no_photo) $('heroPhoto').hidden = true;
+  document.body.classList.toggle('no-italic', !!cu.no_italic); // a headline of its own, without the name
   $('footNote').hidden = !!cu.no_footer_note;
   const verse = mm && cu.verse; $('tierVerse').hidden = !verse;
   if (verse) { const q = el('p', 'vq', verse.ar); q.lang = 'ar'; q.dir = 'rtl'; $('tierVerse').replaceChildren(q, el('p', 've', verse.en), el('p', 'label muted', verse.by)); }
@@ -1088,6 +1090,7 @@ function apply(v, goTo) {
   const showAmount = (v.tiers || []).some(t => t.show_amount);
   const plain = isMM(v) && !(v.documents || []).some(d => d.kind === 'health_consent') && !showAmount; // transfer details only, no amounts
   if (plain) { $('payHead').textContent = 'Transfer details.'; $('feeBox').hidden = true; $('payIntro').textContent = 'Use the account below for your transfer, then let us know here.'; }
+  const st0 = selTier(v) || {}; if ('pay_head' in st0) { $('payHead').hidden = !st0.pay_head; if (st0.pay_head) $('payHead').textContent = st0.pay_head; }
   $('bankCard').hidden = !bank; $('bankPending').hidden = !!bank;
   if (bank) {
     const rows = [['Account name', bank.account_name], ['Bank', bank.bank_name], ['IBAN', bank.iban.replace(/(.{4})/g, '$1 ').trim(), bank.iban], ['SWIFT / BIC', bank.swift], ...(((selTier(v) || {}).bank_extra) || []), ['Amount', plain ? null : total]].filter(r => r[1]);
@@ -1414,7 +1417,7 @@ function renderIntros(v, box, where) {
   box.hidden = !list.length; if (!list.length) { box.replaceChildren(); return; }
   const kids = [];
   if (where === 'portal') { const head = el('div', 'section-head rule'); head.style.marginTop = '40px'; head.append(el('h3', null, 'Your introductions'), el('span', 'label muted', 'Private to you')); head.firstChild.style.margin = '0'; kids.push(head); }
-  else kids.push(el('p', 'label muted', 'Already in mind'));
+  else kids.push(el('p', 'label muted', 'Introduction pending'));
   list.forEach((i, n) => {
     const card = el('article', 'intro'), ord = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'][n] || 'next';
     if (i.status === 'closed') {
@@ -1440,9 +1443,10 @@ function renderIntros(v, box, where) {
     }
     if (i.about_you) {
       const det = el('details'), sum = el('summary', null, 'What she sees about you'), inner = el('div', 'inner');
-      inner.append(el('p', 'muted small', 'Word for word, including ' + founder(v) + '’s note to her. No family name, photographs, employer or contact details.'), ...profileEls(i.about_you, { name: i.about_you.initial }));
+      inner.append(el('p', 'muted small', 'Word for word' + (i.about_you.note ? ', including ' + founder(v) + '’s note to her' : '') + '. No family name, photographs, employer or contact details.'), ...profileEls(i.about_you, { name: i.about_you.initial }));
       inner.querySelector('.who') && (inner.querySelector('.who').style.fontSize = '44px');
       det.append(sum, inner); card.append(det);
+      if (where === 'proposal' && i.status !== 'closed') { det.open = true; sum.textContent = 'Your profile: what she will see'; inner.append(reviewBox(v, i)); }
     }
     kids.push(card);
   });
@@ -1487,22 +1491,27 @@ function renderIntroTab(v) {
     kids.push(el('p', 'label', 'Your profile'), el('p', 'lead', 'This is what she will see.'));
     kids[1].style.margin = '8px 0 0';
     const card = el('article', 'intro'); card.append(...profileEls(cur.about_you, { name: cur.about_you.initial })); kids.push(card);
+    const rv = reviewBox(v, cur); kids.push(rv);
+  }
+  panel.replaceChildren(...kids);
+}
+let reviewSeq = 0;
+function reviewBox(v, cur) {
     const rv = el('div', 'review');
     if (cur.approved_at) rv.append(el('p', 'state yes'), el('p', 'muted small', 'Approved ' + fmtDate(cur.approved_at) + '. To change anything, write below.'));
     if (cur.approved_at) { rv.firstChild.prepend(el('i')); rv.firstChild.append('Approved'); rv.firstChild.style.cssText = 'display:flex;align-items:center;gap:10px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin:0 0 6px'; }
     if (cur.feedback) rv.append(el('p', 'muted small', 'Your last note' + (cur.feedback_at ? ', ' + fmtDate(cur.feedback_at) : '') + ': “' + cur.feedback + '”'));
-    const lab = el('label', 'f', 'Anything to correct?'); lab.htmlFor = 'iNote';
-    const ta = el('textarea'); ta.id = 'iNote'; ta.maxLength = 3000; ta.placeholder = 'Write any correction here, and we will update your profile before she sees it.';
+    const nid = 'iNote' + (++reviewSeq);
+    const lab = el('label', 'f', 'Anything to correct?'); lab.htmlFor = nid;
+    const ta = el('textarea'); ta.id = nid; ta.maxLength = 3000; ta.placeholder = 'Write any correction here, and we will update your profile before she sees it.';
     const err = el('div', 'err'), row = el('div', 'row');
     const ok = el('button', 'btn', 'Approve'), ch = el('button', 'btn ghost', 'Request changes'); ok.type = ch.type = 'button';
     if (cur.approved_at) ok.hidden = true;
     const send = async decision => { err.textContent = ''; ok.disabled = ch.disabled = true;
-      try { apply(await call('review_intro', { id: cur.id, decision, note: ta.value.trim() }), 5); }
+      try { apply(await call('review_intro', { id: cur.id, decision, note: ta.value.trim() }), current); }
       catch (e) { err.textContent = e.message; } finally { ok.disabled = ch.disabled = false; } };
     ok.onclick = () => send('approve'); ch.onclick = () => send('changes');
-    row.append(ok, ch); rv.append(lab, ta, err, row); kids.push(rv);
-  }
-  panel.replaceChildren(...kids);
+    row.append(ok, ch); rv.append(lab, ta, err, row); return rv;
 }
 
 // ---------- second transfer (two-transfer plan) ----------
@@ -1822,7 +1831,7 @@ async function load() {
       await new Promise(res => { const t = setTimeout(res, wait); g.addEventListener('click', () => { clearTimeout(t); res(); }, { once: true }); });
     }
     if (PREVIEW) { v.is_test = true; if (!v.signed) v.signed = { name: v.first_name + ' (preview)', at: new Date().toISOString() }; }
-    apply(v, current === 1 && !view ? landing(v) : current);
+    apply(v, current === 1 && !view ? (PREVIEW ? 1 : landing(v)) : current);
     opening((v.tiers || []).map(t => t.opening).find(Boolean), 'mk_open_' + v.reference);
     if (PREVIEW) $('testbar').textContent = 'Founder preview · nothing is saved';
   }
