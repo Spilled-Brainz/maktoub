@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>New client | Maktoub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F4F4F2;--ink:#111;--smoke:#666664;--hair:#D3D3CF;--navy:#1F3FD6;--err:#9b2c2c;--ok:#2f6b4f;--sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px clamp(18px,4vw,40px);border-bottom:1px solid var(--hair);position:sticky;top:0;background:rgba(244,244,242,.97);z-index:5}
+header b{font-weight:500;letter-spacing:.1em}header a,header button{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--smoke);background:none;border:0;cursor:pointer;text-decoration:none}
+main{max-width:720px;margin:0 auto;padding:28px clamp(18px,4vw,40px) 80px}
+h1{font-weight:500;font-size:clamp(34px,6vw,48px);letter-spacing:-.02em;line-height:1;margin:6px 0 8px}
+.lede{color:var(--smoke);margin:0 0 10px}
+fieldset{border:0;border-top:1px solid var(--ink);margin:34px 0 0;padding:16px 0 0}
+legend{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:0 0 4px}
+.hint{font-size:14px;color:var(--smoke);margin:2px 0 0}
+label{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:500;margin:18px 0 6px}
+input[type=text],input[type=tel],input[type=number],input[type=email],input[type=password],select,textarea{width:100%;font-size:17px;background:#fff;border:1px solid var(--hair);border-radius:0;padding:11px 12px;-webkit-appearance:none;appearance:none}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg label{margin:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:400;border:1px solid var(--hair);background:#fff;padding:9px 14px;cursor:pointer}
+.seg input{position:absolute;opacity:0}.seg input:checked+span{color:var(--navy);font-weight:500}.seg label:has(input:checked){border-color:var(--navy)}
+.btn{display:block;width:100%;min-height:54px;margin-top:30px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);font-size:13px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.btn:disabled{opacity:.4}.btn.ghost{background:transparent;color:var(--ink);margin-top:10px}
+.msg{font-size:15px;margin-top:14px}.msg.e{color:var(--err)}
+.out{border:1px solid var(--ink);background:#fff;padding:22px;margin-top:30px}
+.out h2{font-weight:500;font-size:26px;margin:0 0 6px}.out .row{border-top:1px solid var(--hair);padding:14px 0}
+.out .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--smoke)}.out .v{word-break:break-all;font-size:14px;margin:4px 0 8px}
+.out button{border:1px solid var(--ink);background:none;padding:7px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;margin-right:6px}
+.out a{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.out pre{white-space:pre-wrap;font:inherit;font-size:15px;background:var(--paper);padding:14px;margin:6px 0 8px}
+details summary{cursor:pointer;font-size:13px;color:var(--smoke);margin-top:12px}
+@media(max-width:560px){.three{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><b>MAKTOUB</b><span><a href="/ready/admin/">Console</a> · <button id="out" hidden>Sign out</button></span></header>
+<main>
+  <section id="auth" hidden>
+    <h1>New client</h1><p class="lede">Sign in to continue.</p>
+    <form id="signin"><label for="em">Email</label><input type="email" id="em" autocomplete="email" required>
+      <label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password">
+      <button class="btn" type="submit">Sign in</button><button class="btn ghost" type="button" id="linkBtn">Email me a link</button>
+      <div class="msg" id="authMsg"></div></form>
+  </section>
+
+  <section id="app" hidden>
+    <p class="hint">After the call · about ten minutes</p>
+    <h1>New client</h1>
+    <p class="lede">Fill this in and press create. The portal uses the house design; your words are used exactly as written. Leave anything blank that does not apply.</p>
+    <form id="f" novalidate>
+      <fieldset><legend>The client</legend>
+        <div class="two"><div><label for="name">First name</label><input type="text" id="name" autocomplete="off"></div>
+          <div><label for="phone">Phone</label><input type="tel" id="phone" placeholder="+971…"></div></div>
+        <label>The client is</label><div class="seg"><label><input type="radio" name="sex" value="man" checked><span>A man</span></label><label><input type="radio" name="sex" value="woman"><span>A woman</span></label></div>
+      </fieldset>
+
+      <fieldset><legend>The offer</legend>
+        <div class="three"><div><label for="price">Fee</label><input type="number" id="price" min="1" step="1" inputmode="numeric" placeholder="7000"></div>
+          <div><label for="cur">Currency</label><select id="cur"><option>AED</option><option>SAR</option><option>USD</option></select></div>
+          <div><label for="intros">Introductions</label><input type="number" id="intros" min="1" max="12" value="3" inputmode="numeric"></div></div>
+        <div class="three"><div><label for="months">Months</label><input type="number" id="months" min="1" max="12" value="4" inputmode="numeric"></div></div>
+        <label>Voice analysis</label><div class="seg">
+          <label><input type="radio" name="voice" value="waivable" checked><span>Can be waived</span></label>
+          <label><input type="radio" name="voice" value="included"><span>Included</span></label>
+          <label><input type="radio" name="voice" value="none"><span>Not offered</span></label></div>
+        <p class="hint">AED is paid into your Emirates NBD account; other currencies use your Saudi account.</p>
+      </fieldset>
+
+      <fieldset><legend>Your words</legend>
+        <label for="compat">You’re most compatible with someone…</label><input type="text" id="compat" placeholder="grounded, family-oriented, emotionally mature">
+        <label for="note">Your note to the client</label><textarea id="note" placeholder="It was a pleasure to meet you. …"></textarea>
+        <p class="hint">Signed Al Jassasi. Used exactly as you write it.</p>
+      </fieldset>
+
+      <fieldset><legend>Their profile · what the match will see</legend>
+        <p class="hint">No family name, employer or contact details. First names stay hidden until they have spoken.</p>
+        <div class="two" id="pClient"></div>
+      </fieldset>
+
+      <fieldset><legend>The introduction · optional</legend>
+        <p class="hint">If you already have someone in mind. Her (or his) profile is shown to the client only after she says yes.</p>
+        <div class="two"><div><label for="mName">First name</label><input type="text" id="mName" autocomplete="off"></div>
+          <div><label for="mPhone">Phone (optional)</label><input type="tel" id="mPhone" placeholder="+966…"></div></div>
+        <div class="two" id="pMatch"></div>
+      </fieldset>
+
+      <div class="msg" id="msg" role="alert"></div>
+      <button class="btn" id="go" type="submit">Create</button>
+    </form>
+
+    <div class="out" id="out2" hidden></div>
+  </section>
+</main>
+<script>
+(() => {
+'use strict';
+const BASE = 'https://pmjvpnqmklxxpswwvbmv.supabase.co', KEY = 'sb_publishable_1prLuRU6balRnnMUWkMTtA_KITZXKQe';
+const API = BASE + '/functions/v1/maktoub-new-client';
+const $ = id => document.getElementById(id);
+const el = (t, txt, cls) => { const x = document.createElement(t); if (txt != null) x.textContent = txt; if (cls) x.className = cls; return x; };
+let session = null;
+
+// The same founder sign-in as the console: the session stays on this device until "Sign out".
+function readSession() { try { return JSON.parse(localStorage.getItem('maktoub_session') || sessionStorage.getItem('maktoub_session') || 'null'); } catch (_) { return null; } }
+function saveSession(s) { session = { ...s, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600) }; const v = JSON.stringify(session); try { localStorage.setItem('maktoub_session', v); } catch (_) {} sessionStorage.setItem('maktoub_session', v); }
+async function auth(path, body) {
+  const r = await fetch(BASE + '/auth/v1/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.msg || 'Sign-in failed'); return j;
+}
+async function fresh() {
+  const latest = readSession(); if (latest?.access_token && session && (latest.expires_at || 0) > (session.expires_at || 0)) session = latest;
+  if (session && session.expires_at - 60 < Date.now() / 1000 && session.refresh_token) saveSession(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }));
+  return session.access_token;
+}
+function signOut() { sessionStorage.removeItem('maktoub_session'); try { localStorage.removeItem('maktoub_session'); } catch (_) {} session = null; $('app').hidden = true; $('auth').hidden = false; $('out').hidden = true; }
+$('out').onclick = signOut;
+const say = (id, t, err) => { $(id).textContent = t || ''; $(id).className = 'msg' + (err ? ' e' : ''); };
+$('signin').onsubmit = async e => {
+  e.preventDefault(); say('authMsg', 'Signing in…');
+  try { saveSession(await auth('token?grant_type=password', { email: $('em').value.trim(), password: $('pw').value })); $('pw').value = ''; show(); } catch (err) { say('authMsg', err.message, true); }
+};
+$('linkBtn').onclick = async () => {
+  if (!$('em').checkValidity()) { say('authMsg', 'Enter your email first.', true); return; }
+  try { localStorage.setItem('maktoub_after_login', JSON.stringify({ path: location.pathname, at: Date.now() })); } catch (_) {}
+  try { await auth('otp?redirect_to=' + encodeURIComponent('https://maktoub.app/login/'), { email: $('em').value.trim(), create_user: false }); say('authMsg', 'Check your email and open the newest link from Maktoub. It brings you back here.'); } catch (err) { say('authMsg', err.message, true); }
+};
+function show() { $('auth').hidden = true; $('app').hidden = false; $('out').hidden = false; }
+
+// Profile fields: the same on both sides. Blank answers are left out of the profile.
+const FIELDS = [['nationality', 'Nationality'], ['based_in', 'Based in'], ['height', 'Height (cm)'], ['appearance', 'Appearance'], ['education', 'Education'], ['profession', 'Profession'],
+  ['languages', 'Languages'], ['faith', 'Faith'], ['nature', 'Nature'], ['interests', 'Interests'], ['values', 'Values'], ['looking_for', 'Looking for'], ['expects', 'What they expect'], ['compatibility', 'Compatibility'], ['qualities', 'Qualities (comma-separated)']];
+for (const [box, pre] of [['pClient', 'c_'], ['pMatch', 'm_']]) $(box).append(...FIELDS.map(([k, l]) => { const d = el('div'), lab = el('label', l), inp = el('input'); lab.htmlFor = pre + k; inp.type = 'text'; inp.id = pre + k; inp.autocomplete = 'off'; d.append(lab, inp); return d; }));
+const pick = pre => Object.fromEntries(FIELDS.map(([k]) => [k, $(pre + k).value.trim()]).filter(([, v]) => v));
+const radio = n => document.querySelector(`input[name="${n}"]:checked`).value;
+
+function copyBtn(text, label) { const b = el('button', label || 'Copy'); b.type = 'button'; b.onclick = async () => { try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => b.textContent = label || 'Copy', 1500); } catch (_) {} }; return b; }
+function row(k, url, preview) {
+  const r = el('div', null, 'row'); r.append(el('div', k, 'k'), el('div', url, 'v'), copyBtn(url));
+  if (preview) { const a = el('a', 'Open your preview'); a.href = preview; a.target = '_blank'; a.rel = 'noopener'; r.append(a); }
+  return r;
+}
+
+$('f').onsubmit = async e => {
+  e.preventDefault(); say('msg', '');
+  const body = { action: 'create', name: $('name').value.trim(), phone: $('phone').value.trim(), addressed_as: radio('sex'),
+    price: $('price').value, currency: $('cur').value, intros: $('intros').value, months: $('months').value, voice: radio('voice'),
+    compat: $('compat').value.trim(), note: $('note').value.trim(), profile: pick('c_'),
+    match: $('mName').value.trim() ? { first_name: $('mName').value.trim(), phone: $('mPhone').value.trim(), ...pick('m_') } : null };
+  if (!body.name || !body.phone || !body.price || !body.note) { say('msg', 'Add at least the first name, phone, fee and your note.', true); return; }
+  const b = $('go'); b.disabled = true; b.textContent = 'Creating…';
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await fresh() }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { signOut(); throw new Error('Please sign in again.'); }
+    if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+    const o = $('out2'); o.hidden = false;
+    const msgText = `${body.name}, your portal is ready. Please take your time with it, and ask me anything.\n\n${j.portal}\n\nAl Jassasi`;
+    const m = el('div', null, 'row'); m.append(el('div', 'Message to send', 'k'), el('pre', msgText), copyBtn(msgText, 'Copy message'));
+    o.replaceChildren(el('h2', 'Created · ' + j.reference), el('p', 'Open your preview first. Nothing reaches the client until you send the link.', 'hint'),
+      row('Client portal', j.portal, j.preview), ...(j.intro ? [row('Introduction (hold until the client approves and signs)', j.intro, j.intro_preview)] : []), m);
+    o.scrollIntoView({ behavior: 'smooth' });
+    $('f').reset();
+  } catch (err) { say('msg', err.message, true); }
+  finally { b.disabled = false; b.textContent = 'Create'; }
+};
+
+session = readSession();
+if (session?.access_token) show(); else $('auth').hidden = false;
+})();
+</script>
+</body>
+</html>
