@@ -194,6 +194,14 @@ function opening(o, key) {
     setTimeout(close, 3600);
   });
 }
+// Pronouns: the house text speaks of the match as "she"; for a woman client the match is a man.
+// Profile content (written by the founder) is never touched.
+function swapText(root, map) {
+  if (!root) return;
+  const skip = n => n.parentElement && n.parentElement.closest('.lines,.qual,.head,.who,.by,.q,textarea,#cText');
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const t of nodes) { if (skip(t)) continue; let s = t.nodeValue; for (const [a, b] of map) s = s.replace(a, b); if (s !== t.nodeValue) t.nodeValue = s; }
+}
 function gate(t, x) { $('gate').hidden = false; $('page').hidden = true; $('gateTitle').textContent = t; $('gateText').textContent = x || ''; }
 
 function profile(box, pf, opts = {}) {
@@ -217,6 +225,7 @@ function apply(v) {
   profile($('him'), v.him || {});
   profile($('you'), v.you || {}, { name: v.you && v.you.first_name === null ? 'Your profile' : v.first_name, note: F + '’s note to him' });
   $('cTitle').textContent = v.consent.title; $('cText').textContent = v.consent.text;
+  if (v.him && v.him.client_gender === 'woman') swapText($('page'), [[/\bHe\b/g, 'She'], [/\bhe\b/g, 'she'], [/\bhim\b/g, 'her'], [/\bHis\b/g, 'Her'], [/\bhis\b/g, 'her']]);
   const open = v.status === 'sent';
   $('decide').hidden = !open; $('done').hidden = open;
   if (!open) {

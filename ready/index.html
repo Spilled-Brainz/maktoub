@@ -1452,8 +1452,19 @@ function renderIntros(v, box, where) {
     kids.push(card);
   });
   box.replaceChildren(...kids);
+  himIfWoman(v, box);
 }
 
+// Pronouns: the house text speaks of the match as "she"; for a woman client the match is a man.
+// Profile content (written by the founder) is never touched.
+function swapText(root, map) {
+  if (!root) return;
+  const skip = n => n.parentElement && n.parentElement.closest('.lines,.qual,.head,.who,.by,.q,textarea,#cText');
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const t of nodes) { if (skip(t)) continue; let s = t.nodeValue; for (const [a, b] of map) s = s.replace(a, b); if (s !== t.nodeValue) t.nodeValue = s; }
+}
+const TO_HIM = [[/\bAbout her\b/g, 'About him'], [/\babout her\b/g, 'about him'], [/\bHer\b/g, 'His'], [/\bShe\b/g, 'He'], [/\bshe\b/g, 'he'], [/\bher (profile|approval|yes)\b/g, 'his $1'], [/\bher\b/g, 'him']];
+const himIfWoman = (v, ...roots) => { if (v && v.addressed_as === 'woman') roots.forEach(r => swapText(r, TO_HIM)); };
 // ---------- 05 introductions: his profile to approve, and each introduction ----------
 let introSel = null, introView = 'you';
 function introState(i) {
@@ -1495,6 +1506,7 @@ function renderIntroTab(v) {
     const rv = reviewBox(v, cur); kids.push(rv);
   }
   panel.replaceChildren(...kids);
+  himIfWoman(v, $('iList'), panel);
 }
 let reviewSeq = 0;
 function reviewBox(v, cur) {
