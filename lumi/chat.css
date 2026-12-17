@@ -139,6 +139,9 @@ button{cursor:pointer}
 .c-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
 .c-actions .c-btn{padding:8px 12px}
 .c-help{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.c-aff header select{border:1px solid var(--line);background:var(--white);padding:8px 10px;font-size:15px;max-width:100%}
+.c-aff textarea{display:block;width:100%;border:1px solid var(--line);background:var(--paper);padding:12px;font-family:var(--serif);font-size:16.5px;line-height:1.55;resize:vertical}
+.c-aff .c-samples blockquote{white-space:pre-wrap}
 .c-conv{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
 .c-conv h5{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 

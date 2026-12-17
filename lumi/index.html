@@ -33,6 +33,7 @@
       <button class="c-btn" id="newPrivate" type="button">New private conversation</button>
       <button class="c-btn ghost" id="showCalendar" type="button">Calendar</button>
       <button class="c-btn ghost" id="showCheckins" type="button">Client check-ins</button>
+      <button class="c-btn ghost" id="showAffirmations" type="button">Affirmations</button>
       <select id="client" aria-label="Choose a client"><option value="">Think about a client…</option></select>
       <button class="c-btn ghost" id="newClient" type="button" disabled>Open with their record</button>
     </div>
@@ -237,6 +238,73 @@ function paintBot(b) {
   box.append(btn);
 }
 
+// ---------- affirmations: the founder's lines for a client, the register Lumi drafts from them, approval ----------
+const AFF_KEY = 'maktoub_aff_client';
+const statusLabel = { none: 'Not started', draft: 'Draft · not live', approved: 'Live', paused: 'Paused' };
+async function showAffirmations(pick) {
+  history.replaceState(null, '', '#affirmations');
+  const col = chat.clear(); $('side').classList.remove('open');
+  const box = el('div', 'c-ov c-aff'); col.append(box);
+  box.append(el('h2', null, 'Affirmations'), el('p', null, 'Write a client’s lines in your words. Lumi drafts the register it will speak with them in, using your style but never your own story, and only what they can already see. Nothing reaches them until you approve.'));
+  const real = clients.filter(c => !c.test);
+  if (!clients.length) { box.append(el('p', 'c-help', 'No clients yet.')); return; }
+  let saved = ''; try { saved = localStorage.getItem(AFF_KEY) || ''; } catch (_) {}
+  const id = [pick, saved].find(x => x && clients.some(c => c.id === x)) || ((real.find(c => c.stage === 'active') || real[0] || clients[0]).id);
+  const sel = el('select'); sel.setAttribute('aria-label', 'Client');
+  for (const c of clients) sel.append(new Option(`${c.name} · ${c.reference}${c.test ? ' · TEST' : ''}`, c.id));
+  sel.value = id; sel.onchange = () => showAffirmations(sel.value);
+  try { localStorage.setItem(AFF_KEY, id); } catch (_) {}
+  const card = el('section', 'c-client'), head = el('header'), tags = el('div', 'c-tags');
+  head.append(sel, tags); card.append(head); box.append(card);
+  const msg = el('p', 'c-help');
+  let st; try { st = await call('voice_get', { enrolment_id: id }); } catch (e) { card.append(el('p', 'c-help', e.message)); return; }
+  const paintTags = s => {
+    tags.replaceChildren(tag(statusLabel[s.voice.status] || s.voice.status, s.voice.status === 'approved' ? 'on' : s.voice.status === 'paused' ? 'warn' : ''),
+      tag(s.telegram ? 'Telegram connected' : 'No Telegram yet', s.telegram ? 'on' : ''), tag(s.consented ? 'Notice accepted' : 'Notice not accepted', s.consented ? 'on' : 'warn'));
+  };
+  paintTags(st);
+  const core = el('textarea'); core.rows = 8; core.maxLength = 6000; core.value = st.voice.core || '';
+  core.placeholder = 'One affirmation per line, in your words, the way you would say them to her face.';
+  const reg = el('textarea'); reg.rows = 14; reg.maxLength = 20000; reg.value = st.voice.register || '';
+  reg.placeholder = 'Draft it with Lumi below, then edit freely. This is how Lumi will speak with them.';
+  const samples = el('div', 'c-samples');
+  card.append(el('h4', null, 'Your lines for them'), core);
+  const draftActs = el('div', 'c-actions'), draft = el('button', 'c-btn', 'Draft the register with Lumi'); draft.type = 'button';
+  draftActs.append(draft); card.append(draftActs, el('h4', null, 'How Lumi speaks with them'), reg, samples);
+  const acts = el('div', 'c-actions');
+  const mk = (label, status, ghost) => { const b = el('button', 'c-btn' + (ghost ? ' ghost' : ''), label); b.type = 'button'; b.onclick = () => save(status, b); acts.append(b); return b; };
+  mk('Save draft', 'draft', true); mk('Approve and go live', 'approved'); mk('Pause', 'paused', true);
+  card.append(acts, msg);
+  const all = () => card.querySelectorAll('button,textarea,select');
+  const busy = on => all().forEach(x => { x.disabled = on; });
+  draft.onclick = async () => {
+    if (!core.value.trim()) { msg.textContent = 'Write your lines first.'; return; }
+    if (reg.value.trim() && !confirm('Replace the register below with a fresh draft?')) return;
+    busy(true); msg.textContent = 'Lumi is drafting. This takes a minute or two.';
+    try {
+      const r = await call('voice_draft', { enrolment_id: id, core: core.value });
+      reg.value = r.voice.register || ''; paintTags(r);
+      samples.replaceChildren();
+      if (r.samples && r.samples.length) { samples.append(el('h4', null, 'Sample mornings')); r.samples.forEach(x => samples.append(el('blockquote', null, x))); }
+      msg.textContent = 'Drafted and saved as a draft. Read it, edit anything, then approve.';
+    } catch (e) { msg.textContent = e.message; }
+    busy(false);
+  };
+  async function save(status, btn) {
+    if (status === 'approved' && !confirm('Approve? From now on Lumi speaks with them in this register and sends their affirmations.')) return;
+    busy(true);
+    try { const r = await call('voice_save', { enrolment_id: id, core: core.value, register: reg.value, status }); paintTags(r); msg.textContent = { draft: 'Saved. Not live.', approved: 'Live.', paused: 'Paused. Lumi speaks with them as before and sends no affirmations.' }[status]; }
+    catch (e) { msg.textContent = e.message; }
+    busy(false);
+  }
+  const how = [];
+  if (!st.consented) how.push('They need to open Lumi from their portal once and accept the notice, which now describes affirmations.');
+  if (!st.telegram) how.push('Then they connect Telegram from the same page; the morning message only goes out on Telegram.');
+  how.push(`Morning affirmation: ${st.morning_on ? st.morning_time + ' their time' : 'off'}. They can change it with /morning 07:30 or stop it with /morning off, and ask for one any time with /affirm. Once approved, their evening check-in closes with one too.`);
+  how.forEach(t => card.append(el('p', 'c-help', t)));
+}
+$('showAffirmations').onclick = () => showAffirmations();
+
 async function start() {
   const j = await chat.refresh();
   clients = j.clients || [];
@@ -247,6 +315,7 @@ async function start() {
   paintBot(j.bot);
   if (location.hash === '#checkins') await showCheckins();
   else if (location.hash === '#calendar') await showCalendar();
+  else if (location.hash === '#affirmations') await showAffirmations();
   else if (j.threads.length) await chat.open(j.threads[0].id); else chat.idle();
 }
 

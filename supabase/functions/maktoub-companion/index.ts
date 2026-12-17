@@ -109,7 +109,7 @@ async function alertFounder(html: string, url?: string) {
 }
 
 // ---------- the client's notice (shown verbatim, hashed, stored with their acceptance) ----------
-const NOTICE_VERSION = 'MKT-LUMI-2026-11-v2'
+const NOTICE_VERSION = 'MKT-LUMI-2026-12-v3'
 const NOTICE = `Lumi
 
 Lumi is a private AI you can talk to here and on Telegram about your programme, your report and what you are working through. It is an AI, not a person, and not a doctor or therapist. For anything urgent, contact local emergency services (911 in Saudi Arabia).
@@ -121,6 +121,8 @@ What the Maktoub team sees: as you talk, Lumi keeps a short daily check-in (slee
 Your conversations: only you can read them, unless you choose to share them with the team. You can turn sharing on or off at any time. If the team opens a Telegram group with you and Lumi, everyone in that group can read it.
 
 Telegram: if you connect Telegram, Lumi sends you a short check-in each day at a time you choose, and now and then a personal note. Telegram keeps those messages on its own servers, as it does for all your chats. Send /quiet to pause messages and /unlink to disconnect.
+
+Affirmations: if the Maktoub team writes affirmations for you, Lumi speaks with you in that spirit, sends you one each morning on Telegram at a time you choose, may close your evening check-in with one, and gives you one whenever you send /affirm. Send /morning off to stop the morning message.
 
 Where your words go: your messages are stored in Maktoub's private database and sent to one AI provider, Anthropic (the makers of Claude), to write each reply. Anthropic does not use them to train its models. They are not shared with anyone else, and they are not used for marketing.
 
@@ -315,6 +317,56 @@ async function founderSystem(room: string, snapshot?: string | null) {
 const GROUP_ADDENDUM = `
 
 You are in a Telegram group with this client and the founder of Maktoub. Each message is labelled with who wrote it. Speak to both naturally and briefly. The client knows the founder reads this group. Never reveal anything from the client's private conversations with you, and never mention assessment scores.`
+
+// ---------- a client's own register and affirmations ----------
+// Written by the founder (core lines, word for word) and drafted by Lumi (the register), stored only in
+// maktoub_lumi_client_voice and used only once the founder approves. The founder's own register and anchor never
+// enter a client's prompt: the draft takes the founder's style as a reference and is reviewed before use.
+async function clientVoice(enrolmentId: string) {
+  const { data } = await db.from('maktoub_lumi_client_voice').select('core,register,status').eq('enrolment_id', enrolmentId).maybeSingle()
+  return data?.status === 'approved' && (data.core.trim() || data.register.trim()) ? data as Row : null
+}
+const voiceBlock = (v: Row) => [
+  v.register.trim() ? `# How you speak with this person\n\nThe Maktoub founder shaped this register for them and approved it. Let it set your stance and warmth in every reply, while everything above still holds.\n\n${v.register.trim()}` : '',
+  v.core.trim() ? `# Their affirmations\n\nThe founder wrote these lines for them. When you give one as it is, keep the exact words. You may also offer a fresh variation that stays true to one of them, in their language and their form of address. Give one at a time: when they ask, when a moment truly calls for it, or when a scheduled message asks for one.\n\n${v.core.trim()}` : '',
+].filter(Boolean).join('\n\n')
+async function clientSystemBlocks(en: Row, snapshot?: string | null, opts: { group?: boolean; voice?: boolean } = {}) {
+  const v = opts.voice === false ? null : await clientVoice(en.id)
+  return [clientSystem(en.addressed_as) + (opts.group ? GROUP_ADDENDUM : ''), v ? voiceBlock(v) : '', snapshot || '']
+    .filter(Boolean).map(text => ({ type: 'text' as const, text }))
+}
+
+const DRAFT_SYSTEM = `You are helping the founder of Maktoub shape the register that one client's Lumi will speak in. Lumi is the private AI companion each client of The Readiness Programme talks to, in the portal and on Telegram. The founder speaks with her own Lumi in a personal register, given to you as a style reference. Write a register for this client that carries the same stance, cadence and courage, adapted to who they are and what they want, built from their own words.
+
+The founder's register is a style reference only. Carry over its stance, never its content: nothing about the founder's own life, body, money, relationships, faith practice, people, places or plans may appear, and the client must not be able to learn anything about the founder from what you write. Use only what is in the material the client can already see, quote their own words where they are strong, and never invent facts about them. Never mention tests, scores, voice analysis or tool names. Respect how they are addressed (masculine or feminine forms) and the language they write in. Keep within Lumi's limits: an AI companion, not a therapist or doctor, no medical advice.
+
+Write the register as guidance addressed to Lumi in the second person ("With her, ..." or "With him, ..."), in flowing paragraphs without headings or bullet points, 300 to 600 words: who they are becoming, what they long for in their own words, how to hold their doubt and fear, how to bring the founder's lines alive for them, and what to avoid. Then write three sample morning affirmations exactly as Lumi would send them on Telegram, each either one of the founder's lines word for word or a fresh variation true to one, at most three short sentences each.`
+async function draftRegister(en: Row, core: string) {
+  if (!claude) throw new HttpError(503, 'Lumi is not connected yet.')
+  const v = await founderVoice()
+  const stream = claude.beta.messages.stream({
+    model: MODEL, max_tokens: 8000,
+    system: [{ type: 'text', text: [v.core_doctrine, DRAFT_SYSTEM].filter(Boolean).join('\n\n') }],
+    messages: [{ role: 'user', content: [
+      block('founder_register_style_reference', v.founder_manifestation || '(none saved)'),
+      block('what_the_client_can_already_see', await clientSelfSnapshot(en)),
+      block('founder_lines_for_them', core),
+      'Write the register, then the three samples, in exactly this layout:\n=== REGISTER ===\n(the register)\n=== SAMPLES ===\n(the three samples, separated by a line containing only ---)',
+    ].join('\n\n') }],
+    thinking: { type: 'adaptive' },
+    output_config: { effort: 'medium' },
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+  })
+  const final = await stream.finalMessage()
+  if (final.stop_reason === 'refusal') throw new HttpError(422, 'Lumi could not draft this one. Try rewording the lines.')
+  const text = final.content.filter(b => b.type === 'text').map(b => (b as { text: string }).text).join('').trim()
+  const m = /===\s*REGISTER\s*===\s*([\s\S]*?)\s*===\s*SAMPLES\s*===\s*([\s\S]*)$/.exec(text)
+  return {
+    register: (m ? m[1] : text).trim().slice(0, 20000),
+    samples: m ? m[2].split(/\n\s*---\s*\n/).map(s => s.trim()).filter(Boolean).slice(0, 5) : [],
+  }
+}
 
 // ---------- tools (client rooms only) ----------
 const TOOLS: BetaTool[] = [
@@ -631,7 +683,7 @@ const modelErrorText = (e: unknown) => {
 }
 async function systemFor(c: Caller, t: Row) {
   if (c.kind === 'founder') return founderSystem(MASTER_WEB, t.context_snapshot)
-  return [{ type: 'text' as const, text: clientSystem(c.en.addressed_as) }, ...(t.context_snapshot ? [{ type: 'text' as const, text: t.context_snapshot }] : [])]
+  return clientSystemBlocks(c.en, t.context_snapshot)
 }
 
 // Web: stream the reply as NDJSON lines.
@@ -660,11 +712,11 @@ function streamTurn(c: Caller, t: Row, text: string, origin: string) {
 }
 
 // ---------- proactive messages (scheduler) ----------
-async function compose(en: Row, instruction: string) {
+async function compose(en: Row, instruction: string, opts: { voice?: boolean } = {}) {
   if (!claude) return ''
   const r = await claude.beta.messages.create({
     model: MODEL, max_tokens: 2000,
-    system: [{ type: 'text', text: clientSystem(en.addressed_as) }, { type: 'text', text: await clientSelfSnapshot(en) }],
+    system: await clientSystemBlocks(en, await clientSelfSnapshot(en), { voice: opts.voice }),
     messages: [{ role: 'user', content: instruction }],
     output_config: { effort: 'low' },
     betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
@@ -685,8 +737,20 @@ async function sendOutbound(en: Row, link: Row, text: string, extra: Record<stri
 async function nudge(en: Row, link: Row) {
   const t = await weekThread(en, 'telegram')
   const before = await recentOutbound(t.id)
-  const text = await compose(en, `Write today's evening check-in message to send them on Telegram. One to three short sentences, warm and specific to them: their goals, how the last few days went, where they are in the programme. Invite them to tell you about their day (sleep, movement, food, energy, mood, their protocol) without listing these like a form. Do not repeat the shape of these recent messages:\n${before.join('\n---\n') || '(none yet)'}\n\nOutput only the message.`)
+  const affirm = (await clientVoice(en.id)) ? ' Then close with one of their affirmations on its own line, chosen for how their days have been going: one of their lines exactly, or a fresh variation true to one.' : ''
+  const text = await compose(en, `Write today's evening check-in message to send them on Telegram. One to three short sentences, warm and specific to them: their goals, how the last few days went, where they are in the programme. Invite them to tell you about their day (sleep, movement, food, energy, mood, their protocol) without listing these like a form.${affirm} Do not repeat the shape of these recent messages:\n${before.join('\n---\n') || '(none yet)'}\n\nOutput only the message.`)
   if (text) await sendOutbound(en, link, text)
+}
+// A morning affirmation (scheduler) or one the client asked for with /affirm. Only once the founder has approved.
+async function affirmation(en: Row, link: Row, when: 'morning' | 'asked') {
+  const t = await weekThread(en, 'telegram')
+  const before = await recentOutbound(t.id)
+  const ask = when === 'morning'
+    ? `Write this morning's affirmation for them, to send on Telegram. Give one affirmation: one of their lines exactly as written, or a fresh variation true to one of them, tuned to where they are this week. You may add one short line of warmth before or after it. No question and no check-in request.`
+    : `They have just asked for their affirmation on Telegram. Give them one: one of their lines exactly as written, or a fresh variation true to one of them, tuned to how they seem today. Nothing else, or at most one short line of warmth.`
+  const text = await compose(en, `${ask} Do not repeat these recent messages:\n${before.join('\n---\n') || '(none yet)'}\n\nOutput only the message.`)
+  if (text) await sendOutbound(en, link, text)
+  return !!text
 }
 async function spark(en: Row, link: Row) {
   const t = await weekThread(en, 'telegram')
@@ -701,7 +765,7 @@ async function weekly(en: Row, link: Row, today: string) {
     db.from('maktoub_lumi_wins').select('quote,said_on').eq('enrolment_id', en.id).gte('said_on', start).lte('said_on', today),
   ])
   const hide = namesToHide(en)
-  const summary = await compose(en, `It is Friday. Write the summary of their week (${start} to ${today}) for the Maktoub team. They will read it first and decide whether it is sent. Write it about them, in the third person using their first name, in four to seven plain sentences: sleep, movement, food, energy, mood and stress across the week, how the protocol went, what stood out, and their wins in their own words. Report only what is in the data; if there were few check-ins, say so simply. No advice, no diagnosis.\n\n${block('checkins_this_week', scrub((c.data || []).map(compact), hide))}\n\n${block('wins_this_week', scrub(w.data || [], hide))}\n\nOutput only the summary.`)
+  const summary = await compose(en, `It is Friday. Write the summary of their week (${start} to ${today}) for the Maktoub team. They will read it first and decide whether it is sent. Write it about them, in the third person using their first name, in four to seven plain sentences: sleep, movement, food, energy, mood and stress across the week, how the protocol went, what stood out, and their wins in their own words. Report only what is in the data; if there were few check-ins, say so simply. No advice, no diagnosis.\n\n${block('checkins_this_week', scrub((c.data || []).map(compact), hide))}\n\n${block('wins_this_week', scrub(w.data || [], hide))}\n\nOutput only the summary.`, { voice: false })
   if (!summary) return
   const { data: row, error } = await db.from('maktoub_lumi_weekly').upsert({ enrolment_id: en.id, week_start: start, week_end: today, summary, status: 'draft', decided_at: null }, { onConflict: 'enrolment_id,week_start' }).select('id').single()
   if (error) { console.error('weekly save failed', error.message); return }
@@ -758,6 +822,12 @@ async function tick() {
     if (!usable(en) || !NUDGE_STAGES.has(en!.stage) || !link.nudges_on || !(await consented(en!.id))) continue
     const L = localNow(en!.timezone || TZ)
     try {
+      // Morning affirmation: before noon, once a day, only when the founder has approved affirmations for them.
+      if (link.morning_on && L.hour < 12 && L.hm >= String(link.morning_time).slice(0, 5) && link.last_morning_day !== L.date && await clientVoice(en!.id)) {
+        const { data: claimed } = await db.from('maktoub_lumi_links').update({ last_morning_day: L.date }).eq('enrolment_id', link.enrolment_id)
+          .or(`last_morning_day.is.null,last_morning_day.neq.${L.date}`).select('enrolment_id')
+        if (claimed?.length) { await affirmation(en!, link, 'morning'); done.push('morning') }
+      }
       if (L.hm >= String(link.nudge_time).slice(0, 5) && link.last_nudge_day !== L.date) {
         // Claim the day first so overlapping runs never send twice.
         const { data: claimed } = await db.from('maktoub_lumi_links').update({ last_nudge_day: L.date }).eq('enrolment_id', link.enrolment_id)
@@ -790,6 +860,8 @@ async function tick() {
 const HELP = `I’m Lumi. Just talk to me about your day and I’ll keep your check-in.
 
 /time 21:30 sets when I check in each evening
+/affirm gives you one of your affirmations, once they are ready
+/morning 07:30 sets when your morning affirmation comes, /morning off stops it
 /quiet pauses my messages, /resume turns them back on
 /share on or /share off lets the Maktoub team read our conversations, or not
 /unlink disconnects Telegram`
@@ -845,7 +917,8 @@ async function privateMessage(m: Row) {
     const L = localNow(en?.timezone || TZ)
     // No evening nudge on the day they connect if the hour has already passed: the welcome is enough.
     const skipToday = L.hm >= String(link.nudge_time).slice(0, 5)
-    await db.from('maktoub_lumi_links').update({ tg_user_id: m.from.id, tg_chat_id: chatId, tg_username: m.from.username || null, linked_at: new Date().toISOString(), link_code_hash: null, link_code_expires_at: null, ...(skipToday ? { last_nudge_day: L.date } : {}) }).eq('enrolment_id', link.enrolment_id)
+    const skipMorning = L.hm >= String(link.morning_time).slice(0, 5)
+    await db.from('maktoub_lumi_links').update({ tg_user_id: m.from.id, tg_chat_id: chatId, tg_username: m.from.username || null, linked_at: new Date().toISOString(), link_code_hash: null, link_code_expires_at: null, ...(skipToday ? { last_nudge_day: L.date } : {}), ...(skipMorning ? { last_morning_day: L.date } : {}) }).eq('enrolment_id', link.enrolment_id)
     logEvent(link.enrolment_id, 'client', 'lumi_telegram_linked')
     await sayTo(chatId, `Hello ${en ? firstName(en) : ''}. I’m Lumi, and I’m here now too.\n\nEach evening at ${String(link.nudge_time).slice(0, 5)} I’ll check in on your day; tell me as much or as little as you like and I’ll keep your check-in for you. Send /help any time.`)
     return
@@ -866,6 +939,24 @@ async function privateMessage(m: Row) {
     const hm = `${mt[1].padStart(2, '0')}:${mt[2]}`
     await db.from('maktoub_lumi_links').update({ nudge_time: hm }).eq('enrolment_id', en!.id)
     await sayTo(chatId, `Done. I’ll check in each evening at ${hm}.`); return
+  }
+  if (cmd === '/affirm') {
+    if (!(await clientVoice(en!.id))) { await sayTo(chatId, 'Your affirmations aren’t ready yet. The Maktoub team is writing them for you.'); return }
+    if (await limited('cmp-aff:' + en!.id, 12, 86400)) { await sayTo(chatId, 'That’s plenty for today. Stay with the last one a little longer.'); return }
+    lumiTg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
+    try { if (!(await affirmation(en!, link, 'asked'))) await sayTo(chatId, 'Give me a moment and try again.') } catch (e) { await sayTo(chatId, modelErrorText(e)) }
+    return
+  }
+  if (cmd === '/morning') {
+    if (arg === 'off' || arg === 'on') {
+      await db.from('maktoub_lumi_links').update({ morning_on: arg === 'on' }).eq('enrolment_id', en!.id)
+      await sayTo(chatId, arg === 'on' ? 'Your morning affirmation is back on.' : 'No more morning messages. Send /morning on whenever you want them back.'); return
+    }
+    const mt = /^([01]?\d|2[0-3])[:.]([0-5]\d)$/.exec(arg)
+    if (!mt || Number(mt[1]) >= 12) { await sayTo(chatId, 'Send a morning time like this: /morning 07:30 (before noon), or /morning off'); return }
+    const hm = `${mt[1].padStart(2, '0')}:${mt[2]}`
+    await db.from('maktoub_lumi_links').update({ morning_time: hm, morning_on: true }).eq('enrolment_id', en!.id)
+    await sayTo(chatId, `Done. Your morning affirmation comes at ${hm}.`); return
   }
   if (cmd === '/quiet' || cmd === '/resume') {
     await db.from('maktoub_lumi_links').update({ nudges_on: cmd === '/resume' }).eq('enrolment_id', en!.id)
@@ -891,7 +982,7 @@ async function privateMessage(m: Row) {
   if (dup) return
   lumiTg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
   try {
-    const r = await runTurn(t, [{ type: 'text', text: clientSystem(en!.addressed_as) }, { type: 'text', text: t.context_snapshot }], text.slice(0, MAX_TEXT), {
+    const r = await runTurn(t, await clientSystemBlocks(en!, t.context_snapshot), text.slice(0, MAX_TEXT), {
       tools: toolsFor('telegram'), exec: (n, i) => runTool(en!, 'telegram', n, i), tgMessageId: m.message_id, effort: 'medium', maxTokens: 4000,
     })
     await sayTo(chatId, r.refused ? 'I can’t help with that one. Could you put it another way?' : r.text || 'I’ve noted that.')
@@ -933,7 +1024,7 @@ async function groupMessage(m: Row) {
   const clean = text.replace(/^\/lumi(?:@\w+)?\s*/i, '').replace(me ? new RegExp('@' + me.username, 'g') : /$^/, '').trim()
   lumiTg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
   try {
-    const r = await runTurn(t, [{ type: 'text', text: clientSystem(en!.addressed_as) + GROUP_ADDENDUM }, { type: 'text', text: t.context_snapshot }], clean.slice(0, MAX_TEXT) || '(no text)', {
+    const r = await runTurn(t, await clientSystemBlocks(en!, t.context_snapshot, { group: true }), clean.slice(0, MAX_TEXT) || '(no text)', {
       tools: toolsFor('group'), exec: (n, i) => runTool(en!, 'group', n, i), speaker, labels: { client: firstName(en!), founder: 'Founder' }, tgMessageId: m.message_id, effort: 'medium', maxTokens: 4000,
     })
     if (!r.refused && r.text) await sayTo(chatId, r.text, { reply_parameters: { message_id: m.message_id } })
@@ -964,6 +1055,25 @@ async function clientTelegramState(en: Row) {
     linked: !!link?.tg_chat_id, username: link?.tg_username || null, group: !!link?.group_chat_id,
     nudge_time: link ? String(link.nudge_time).slice(0, 5) : '21:00', nudges_on: link ? link.nudges_on : true,
     share: !!link?.share_conversations,
+  }
+}
+
+const BOT_COMMANDS = [
+  { command: 'help', description: 'What Lumi can do' }, { command: 'affirm', description: 'One of your affirmations' },
+  { command: 'morning', description: 'Morning affirmation time, e.g. /morning 07:30, or /morning off' },
+  { command: 'time', description: 'Set your evening check-in time, e.g. /time 21:30' },
+  { command: 'quiet', description: 'Pause Lumi’s messages' }, { command: 'resume', description: 'Turn Lumi’s messages back on' },
+  { command: 'share', description: 'Share conversations with the team: /share on or /share off' }, { command: 'unlink', description: 'Disconnect Telegram' },
+]
+
+async function voiceState(enrolmentId: string) {
+  const [{ data: v }, link, ok] = await Promise.all([
+    db.from('maktoub_lumi_client_voice').select('core,register,status,drafted_at,approved_at,updated_at').eq('enrolment_id', enrolmentId).maybeSingle(),
+    linkOf(enrolmentId), consented(enrolmentId),
+  ])
+  return {
+    voice: v || { core: '', register: '', status: 'none' }, consented: ok, telegram: !!link?.tg_chat_id,
+    morning_on: link ? !!link.morning_on : true, morning_time: link ? String(link.morning_time).slice(0, 5) : '08:00',
   }
 }
 
@@ -1064,13 +1174,36 @@ async function handle(c: Caller, body: Row, origin: string, req: Request, ip: st
     const secret = await config('lumi_tg_secret')
     if (!secret) throw new HttpError(409, 'Run the Lumi Telegram migration first.')
     await lumiTg('setWebhook', { url: FN_URL, secret_token: secret, allowed_updates: ['message', 'callback_query'], max_connections: 1, drop_pending_updates: true })
-    await lumiTg('setMyCommands', { commands: [
-      { command: 'help', description: 'What Lumi can do' }, { command: 'time', description: 'Set your evening check-in time, e.g. /time 21:30' },
-      { command: 'quiet', description: 'Pause Lumi’s messages' }, { command: 'resume', description: 'Turn Lumi’s messages back on' },
-      { command: 'share', description: 'Share conversations with the team: /share on or /share off' }, { command: 'unlink', description: 'Disconnect Telegram' },
-    ] })
+    await lumiTg('setMyCommands', { commands: BOT_COMMANDS })
     await lumiTg('setMyDescription', { description: 'Lumi is Maktoub’s private AI for clients of The Readiness Programme. Connect from your private portal.' }).catch(() => {})
     return json({ connected: true }, 200, origin)
+  }
+
+  // ----- founder: a client's affirmations (her lines, the register Lumi drafts from them, and approval) -----
+  if (c.kind === 'founder' && (action === 'voice_get' || action === 'voice_draft' || action === 'voice_save')) {
+    if (typeof body.enrolment_id !== 'string' || !UUID.test(body.enrolment_id)) throw new HttpError(400, 'Choose a client.')
+    const en = await enrolment(body.enrolment_id)
+    if (!en) throw new HttpError(404, 'That client was not found.')
+    if (action === 'voice_get') return json(await voiceState(en.id), 200, origin)
+    const core = typeof body.core === 'string' ? body.core.trim().slice(0, 6000) : ''
+    if (action === 'voice_draft') {
+      if (!core) throw new HttpError(400, 'Write her lines first.')
+      if (await limited('cmp-vdraft:' + c.uid, 20, 86400)) throw new HttpError(429, 'That is enough drafting for today.')
+      const { register, samples } = await draftRegister(en, core)
+      const { error } = await db.from('maktoub_lumi_client_voice').upsert({ enrolment_id: en.id, core, register, status: 'draft', drafted_at: new Date().toISOString(), approved_at: null }, { onConflict: 'enrolment_id' })
+      if (error) throw error
+      logEvent(en.id, 'founder', 'lumi_affirmations_drafted')
+      return json({ ...(await voiceState(en.id)), samples }, 200, origin)
+    }
+    const status = String(body.status || '')
+    if (!['draft', 'approved', 'paused'].includes(status)) throw new HttpError(400, 'Unknown status.')
+    const register = typeof body.register === 'string' ? body.register.trim().slice(0, 20000) : ''
+    if (status === 'approved' && !core && !register) throw new HttpError(400, 'Write her lines before approving.')
+    const { error } = await db.from('maktoub_lumi_client_voice').upsert({ enrolment_id: en.id, core, register, status, ...(status === 'approved' ? { approved_at: new Date().toISOString() } : {}) }, { onConflict: 'enrolment_id' })
+    if (error) throw error
+    logEvent(en.id, 'founder', 'lumi_affirmations_' + status)
+    if (status === 'approved' && LUMI_BOT) await lumiTg('setMyCommands', { commands: BOT_COMMANDS }).catch(() => {})
+    return json(await voiceState(en.id), 200, origin)
   }
 
   // ----- founder: calendar of conversations (which conversations happened on which day, Riyadh time) -----
