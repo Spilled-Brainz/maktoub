@@ -486,7 +486,6 @@ button{cursor:pointer}
 <section class="section paper grain hero">
   <div class="hero-top">
     <p class="label">Private matchmaking + social club / Riyadh</p>
-    <a class="hero-event" href="#events" data-event-teaser><span class="label">Our upcoming event</span><span class="he-title">New Year</span><span class="label he-go">Find out more →</span></a>
     <p class="label hero-written">It’s written. <span class="ar" lang="ar">مكتوب</span></p>
   </div>
   <div class="hero-brand" aria-hidden="true">MAKTOUB</div>
@@ -507,18 +506,9 @@ button{cursor:pointer}
   <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span><span>مكتوب</span></div></div>
 </section>
 
-<!-- OUR UPCOMING EVENT (edit in MAKTOUB_EVENT at the top of the script) -->
-<section id="events" class="section paper event-sec" data-event-module>
-  <div class="events-head"><p class="label">Our upcoming event</p><a class="btn-text" href="#social">The social club →</a></div>
-  <article class="event event--upcoming">
-    <div class="event-date"><div><p class="event-day">NEW<br>YEAR</p></div><p class="label">Upcoming gathering</p></div>
-    <div class="event-copy">
-      <div><h3 data-event="title">New Year</h3></div>
-      <p class="desc" data-event="description">Date and venue to be announced. Register your interest for updates.</p>
-      <div><button class="btn btn-solid" type="button" data-open-apply="event">Register interest →</button></div>
-    </div>
-  </article>
-  <div class="events-head" style="margin-top:48px"><p class="label">Past event</p></div>
+<!-- EVENTS -->
+<section id="events" class="section paper event-sec">
+  <div class="events-head"><p class="label">Past event</p><a class="btn-text" href="#social">The social club →</a></div>
   <article class="event">
     <div class="event-date"><div><p class="event-day">17 OCT</p><p class="event-year">2026</p></div><p class="label">Riyadh</p></div>
     <div class="event-copy">
@@ -763,16 +753,16 @@ button{cursor:pointer}
   // Where "Log in" goes: your portal's login page.
   var PORTAL_URL = '/login';
 
-  // Upcoming event. Set enabled:false to hide the section.
+  // No upcoming event is currently scheduled.
   var MAKTOUB_EVENT = {
-    enabled: true,
-    id: 'new-year-2027',
+    enabled: false,
+    id: '',
     date: '',
     date_display: '',
     city: '',
-    kicker: 'Coming next',
-    title: 'New Year',
-    description: 'Date and venue to be announced. Register your interest for updates.',
+    kicker: '',
+    title: '',
+    description: '',
     image: ''
   };
 
@@ -846,6 +836,7 @@ button{cursor:pointer}
   function lockScroll(on){document.body.style.overflow=on?'hidden':''}
   function resetApplyState(){applyForm.reset();$('city').value='Riyadh';$('country_iso2').value='SA';$('preferred_language').value='en';applyForm.style.display='';applicationSuccess.classList.remove('visible');applyError.classList.remove('visible');applyError.textContent='';successLogin.hidden=true;$('signupBooking').hidden=true}
   function openModal(path){
+    if(path==='event'&&!MAKTOUB_EVENT.enabled)return;
     resetApplyState();pathField.value=path;var whyLabel=$('whyLabel');if(whyLabel){whyLabel.textContent=path==='matchmaking'?'How do you want your ideal partner to make you feel?':path==='event'?'What interests you about this event?':'What are you looking for more of?';}var whyInput=$('why');whyInput.required=path==='matchmaking';whyInput.placeholder=path==='matchmaking'?'In your own words — a few words are enough.':'A few words are enough.';document.querySelector('#consent + span').textContent=path==='event'?'I agree to be contacted privately about this event and my Maktoub registration.':'I agree to be contacted privately about Maktoub matchmaking, the social club and onboarding.';applyForm.querySelector('button[type=submit]').textContent=path==='event'?'Register interest →':'Continue →';
     if(path==='matchmaking'){title.textContent='Join Maktoub matchmaking.';eyebrow.textContent='Private matchmaking / founding application'}
     else if(path==='event'){title.textContent='Register your interest.';eyebrow.textContent=[MAKTOUB_EVENT.date,MAKTOUB_EVENT.city,MAKTOUB_EVENT.title].filter(Boolean).join(' / ')}
@@ -863,6 +854,7 @@ button{cursor:pointer}
     if(!applyForm.reportValidity())return;
     var path=pathField.value;
     var isEvent=path==='event';
+    if(isEvent&&!MAKTOUB_EVENT.enabled)return;
     var why=clean(applyForm.elements.why.value);
     var base=isEvent?'event_interest | '+MAKTOUB_EVENT.id:'landing_apply_modal';
     var payload={
