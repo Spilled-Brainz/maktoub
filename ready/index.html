@@ -642,7 +642,6 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
         <span class="mf-tap">Tap to turn</span>
        </span>
        <span class="mface mback">
-        <span class="mb-k" lang="ar">مكتوب</span>
         <span class="mb-q" id="hkText"></span>
         <span class="mb-en" id="hkEn" hidden></span>
         <span class="mb-by" id="hkBy"></span>
@@ -882,7 +881,7 @@ function renderDoc(target, body) {
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('inview'); io.unobserve(e.target); } }), { threshold: .25 }) : null;
 $$('svg.ill').forEach(s => io ? io.observe(s) : s.classList.add('inview'));
 
-const maxStep = v => v.signed ? 4 : (v.tiers && v.tiers.length && !v.tier) ? 1 : 2;
+const maxStep = v => v.signed ? 4 : ((v.tiers || []).length > 1 && !v.tier) ? 1 : 4; // transfer and portal open to read before signing
 const isMM = v => v.programme.code === 'matchmaking' || v.programme.code.startsWith('mm-');
 const hasIntros = v => !!(v && (v.introductions || []).length);
 const isVR = v => v.programme.code.startsWith('vr-');
