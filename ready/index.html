@@ -963,6 +963,7 @@ $('included').replaceChildren(...INCLUDED.map((t, i) => { const li = el('li'); l
 function apply(v, goTo) {
   view = v;
   $('gate').hidden = true; $('rail').hidden = false; $('foot').hidden = false;
+  if (isMM(v)) { $('intakeWrap').before($('voiceWrap')); $('lumiCard').hidden = !(v.tiers || []).some(t => /Lumi/.test(JSON.stringify((t.rhythm || {}).tech || ''))); } // matchmaking: voice first; Lumi only where the package has it
   $('testbar').hidden = !v.is_test;
   $('ref').textContent = v.reference; $('footRef').textContent = v.reference;
   $$('.fname').forEach(e => e.textContent = v.first_name);
