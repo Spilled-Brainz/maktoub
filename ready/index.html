@@ -389,7 +389,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
       <p class="label muted">Surah Ar-Rum — 30:21</p>
     </div>
   </section>
-  <script>try{var gq=new URLSearchParams(location.search),gk='mk_gate_'+(gq.get('invite')||localStorage.getItem('maktoub_ready')||'').slice(0,16);if(gq.get('g')==='1'||localStorage.getItem(gk)){var gg=document.getElementById('gate');gg.classList.add('verse-on');document.getElementById('gateVerse').hidden=false;['gateTitle','gateText'].forEach(function(i){document.getElementById(i).hidden=true});gg.querySelector('.kicker').hidden=true}}catch(e){}</script>
+  <script>try{var gq=new URLSearchParams(location.search),gk='mk_gate_'+(gq.get('invite')||localStorage.getItem('maktoub_ready')||'').slice(0,16);if(gq.get('g')==='q'){var g0=document.getElementById('gate');g0.classList.add('verse-on');['gateTitle','gateText'].forEach(function(i){document.getElementById(i).hidden=true});g0.querySelector('.kicker').hidden=true}else if(gq.get('g')==='1'||localStorage.getItem(gk)){var gg=document.getElementById('gate');gg.classList.add('verse-on');document.getElementById('gateVerse').hidden=false;['gateTitle','gateText'].forEach(function(i){document.getElementById(i).hidden=true});gg.querySelector('.kicker').hidden=true}}catch(e){}</script>
 
   <!-- ============ 01 PROPOSAL ============ -->
   <section class="step" id="s1" hidden>
@@ -1022,7 +1022,7 @@ function apply(v, goTo) {
   document.body.classList.toggle('no-italic', !!cu.no_italic); // a headline of its own, without the name
   $('footNote').hidden = !!cu.no_footer_note;
   const verse = mm && cu.verse; $('tierVerse').hidden = !verse;
-  if (verse) { const q = el('p', 'vq', verse.ar); q.lang = 'ar'; q.dir = 'rtl'; $('tierVerse').replaceChildren(q, el('p', 've', verse.en), el('p', 'label muted', verse.by)); }
+  if (verse) { const q = el('p', 'vq', verse.ar || ''); q.lang = 'ar'; q.dir = 'rtl'; q.hidden = !verse.ar; const en = el('p', 've', verse.en); if (!verse.ar) en.style.cssText = 'font-size:clamp(20px,2.6vw,26px);margin-top:0'; $('tierVerse').replaceChildren(q, en, el('p', 'label muted', verse.by)); }
   if (cu.page_label) { $('propLabel').textContent = cu.page_label; document.title = cu.page_label + ' | Maktoub'; }
   try { if (token) localStorage.setItem('mk_title_' + token.slice(0, 16), document.title); } catch (e) {}
   if (cu.steps) $(mm ? 'mmSteps' : 'vrSteps').replaceChildren(...cu.steps.map((x, i) => {
@@ -1210,7 +1210,8 @@ function renderTiers(v) {
   if (!vr) { $('tierHead').textContent = v.tiers.length > 1 ? 'Two ways in' : 'Your private search'; $('tierSub').textContent = v.tiers.length > 1 ? 'Choose yours' : ''; }
   $(vr ? 'tierCardsVR' : 'tierCards').replaceChildren(...v.tiers.map(t => {
     const c = el('article', 'tier' + (v.tier === t.code ? ' sel' : '')); if (t.wide) c.style.gridColumn = '1 / -1';
-    if (t.label !== '') c.append(el('p', 'label muted', (t.label || t.months + ' months') + (t.dates ? ' · ' + t.dates + ' ' + (t.unit || (v.tiers.length === 1 ? 'introductions' : 'dates guaranteed')) : '')), el('h4', null, t.name), el('div', 'amt', t.price));
+    if (t.label !== '') c.append(el('p', 'label muted', (t.label || t.months + ' months') + (t.dates ? ' · ' + t.dates + ' ' + (t.unit || (v.tiers.length === 1 ? 'introductions' : 'dates guaranteed')) : '')));
+    c.append(el('h4', null, t.name), el('div', 'amt', t.price));
     if (!t.voice_included && v.programme.voice_fee) c.append(el('p', 'muted small', 'Voice analysis + ' + v.programme.voice_fee));
     if (t.parts) { const pl = el('dl', 'parts'); t.parts.forEach(([k, m]) => { pl.append(el('dt', null, k), el('dd', null, (v.programme.currency || String(t.price).split(' ')[0]) + ' ' + (m / 100).toLocaleString('en-US'))); }); c.append(pl); }
     if (t.focus) c.append(el('p', 'focus', t.focus));
@@ -1452,8 +1453,19 @@ function renderIntros(v, box, where) {
     kids.push(card);
   });
   box.replaceChildren(...kids);
+  himIfWoman(v, box);
 }
 
+// Pronouns: the house text speaks of the match as "she"; for a woman client the match is a man.
+// Profile content (written by the founder) is never touched.
+function swapText(root, map) {
+  if (!root) return;
+  const skip = n => n.parentElement && n.parentElement.closest('.lines,.qual,.head,.who,.by,.q,textarea,#cText');
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const t of nodes) { if (skip(t)) continue; let s = t.nodeValue; for (const [a, b] of map) s = s.replace(a, b); if (s !== t.nodeValue) t.nodeValue = s; }
+}
+const TO_HIM = [[/\bAbout her\b/g, 'About him'], [/\babout her\b/g, 'about him'], [/\bHer\b/g, 'His'], [/\bShe\b/g, 'He'], [/\bshe\b/g, 'he'], [/\bher (profile|approval|yes)\b/g, 'his $1'], [/\bher\b/g, 'him']];
+const himIfWoman = (v, ...roots) => { if (v && v.addressed_as === 'woman') roots.forEach(r => swapText(r, TO_HIM)); };
 // ---------- 05 introductions: his profile to approve, and each introduction ----------
 let introSel = null, introView = 'you';
 function introState(i) {
@@ -1495,6 +1507,7 @@ function renderIntroTab(v) {
     const rv = reviewBox(v, cur); kids.push(rv);
   }
   panel.replaceChildren(...kids);
+  himIfWoman(v, $('iList'), panel);
 }
 let reviewSeq = 0;
 function reviewBox(v, cur) {
@@ -1827,6 +1840,9 @@ async function load() {
     const fp = (v.tiers || []).some(t => t.first_page);
     if (fp && !PREVIEW_SKIP) {
       try { localStorage.setItem('mk_gate_' + (token || '').slice(0, 16), '1'); } catch (_) {}
+      if ((v.tiers || []).some(t => t.no_italic)) document.body.classList.add('no-italic'); // before the first page shows
+      const fq = (v.tiers || []).map(t => t.first_page).find(x => x && typeof x === 'object');
+      if (fq) { const gv = $('gateVerse'); gv.children[0].textContent = fq.ar || ''; gv.children[0].hidden = !fq.ar; gv.children[1].textContent = fq.en || ''; gv.children[1].style.fontSize = fq.ar ? '' : 'clamp(24px,3.4vw,34px)'; gv.children[2].textContent = fq.by || ''; }
       const g = $('gate'); g.classList.add('verse-on'); $('gateVerse').hidden = false; $('gateTitle').hidden = $('gateText').hidden = true; g.querySelector('.kicker').hidden = true;
       const wait = Math.max(0, 7000 - (performance.now() - T0));
       await new Promise(res => { const t = setTimeout(res, wait); g.addEventListener('click', () => { clearTimeout(t); res(); }, { once: true }); });

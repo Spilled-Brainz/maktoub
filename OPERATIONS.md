@@ -186,3 +186,11 @@ The founder's master Lumi (web and Telegram, founder rooms only) speaks in a per
   - Founder Telegram alerts: she opened it, she said yes (with her note), she said not this time.
   - Profiles live only in the database, never in this repository (it is public). Statuses: `draft` (hidden everywhere), `sent`, `accepted`, `declined`, `withdrawn` (her link stops working; hidden from him).
 - First use, 9 Dec 2026: one private matchmaking programme in AED with a UAE payee (pending verification), both verification paths, and its first introduction. Client names and profiles are deliberately kept out of this public file.
+
+## New client form (added 10 December 2026)
+
+- `maktoub.app/ready/admin/new/` (same founder sign-in as the console): client, offer, the founder's words, the client's profile and, optionally, a match. "Create" returns the portal link (with `&g=1`), a founder preview link, the introduction link and a ready-to-send message. Nothing reaches anyone until the founder sends a link.
+- Edge function `maktoub-new-client` (repo copy in `supabase/functions/maktoub-new-client/`): founder-only; creates a programme `mm-<name>-xxxx` from the inactive house template `mm-house`, a per-client agreement (`MM-AGREEMENT-<CODE>-v1`, UAE law, introductions, months and verification path filled in), the enrolment and the introduction.
+- The house template carries every design decision (verse first page, opening card, Welcome, no photo, no italics, Introductions tab, review buttons, payee and bank rows). Edit `mm-house` in the table editor to change the default for all future clients; existing clients keep what they were created with.
+- AED uses the template's UAE payee; any other currency falls back to the global bank settings.
+- Women clients: the portal and the introduction page switch she/her to he/him automatically; the founder's profile text is never changed.
