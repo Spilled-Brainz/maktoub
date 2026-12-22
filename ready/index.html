@@ -1210,7 +1210,8 @@ function renderTiers(v) {
   if (!vr) { $('tierHead').textContent = v.tiers.length > 1 ? 'Two ways in' : 'Your private search'; $('tierSub').textContent = v.tiers.length > 1 ? 'Choose yours' : ''; }
   $(vr ? 'tierCardsVR' : 'tierCards').replaceChildren(...v.tiers.map(t => {
     const c = el('article', 'tier' + (v.tier === t.code ? ' sel' : '')); if (t.wide) c.style.gridColumn = '1 / -1';
-    if (t.label !== '') c.append(el('p', 'label muted', (t.label || t.months + ' months') + (t.dates ? ' · ' + t.dates + ' ' + (t.unit || (v.tiers.length === 1 ? 'introductions' : 'dates guaranteed')) : '')), el('h4', null, t.name), el('div', 'amt', t.price));
+    if (t.label !== '') c.append(el('p', 'label muted', (t.label || t.months + ' months') + (t.dates ? ' · ' + t.dates + ' ' + (t.unit || (v.tiers.length === 1 ? 'introductions' : 'dates guaranteed')) : '')));
+    c.append(el('h4', null, t.name), el('div', 'amt', t.price));
     if (!t.voice_included && v.programme.voice_fee) c.append(el('p', 'muted small', 'Voice analysis + ' + v.programme.voice_fee));
     if (t.parts) { const pl = el('dl', 'parts'); t.parts.forEach(([k, m]) => { pl.append(el('dt', null, k), el('dd', null, (v.programme.currency || String(t.price).split(' ')[0]) + ' ' + (m / 100).toLocaleString('en-US'))); }); c.append(pl); }
     if (t.focus) c.append(el('p', 'focus', t.focus));

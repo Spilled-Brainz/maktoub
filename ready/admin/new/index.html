@@ -71,6 +71,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--smoke);margin-top:12px
           <label><input type="radio" name="voice" value="waivable" checked><span>Can be waived</span></label>
           <label><input type="radio" name="voice" value="included"><span>Included</span></label>
           <label><input type="radio" name="voice" value="none"><span>Not offered</span></label></div>
+        <label>Agreement governed by</label><div class="seg"><label><input type="radio" name="law" value="uae" checked><span>UAE law</span></label><label><input type="radio" name="law" value="saudi"><span>Saudi law</span></label></div>
         <p class="hint">AED is paid into your Emirates NBD account; other currencies use your Saudi account.</p>
       </fieldset>
 
@@ -151,7 +152,7 @@ function row(k, url, preview) {
 $('f').onsubmit = async e => {
   e.preventDefault(); say('msg', '');
   const body = { action: 'create', name: $('name').value.trim(), phone: $('phone').value.trim(), addressed_as: radio('sex'),
-    price: $('price').value, currency: $('cur').value, intros: $('intros').value, months: $('months').value, voice: radio('voice'),
+    price: $('price').value, currency: $('cur').value, intros: $('intros').value, months: $('months').value, voice: radio('voice'), law: radio('law'),
     compat: $('compat').value.trim(), note: $('note').value.trim(), profile: pick('c_'),
     match: $('mName').value.trim() ? { first_name: $('mName').value.trim(), phone: $('mPhone').value.trim(), ...pick('m_') } : null };
   if (!body.name || !body.phone || !body.price || !body.note) { say('msg', 'Add at least the first name, phone, fee and your note.', true); return; }

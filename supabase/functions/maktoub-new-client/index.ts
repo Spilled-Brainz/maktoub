@@ -160,13 +160,14 @@ async function create(b: Record<string, any>, uid: string) {
     voice_prompt: voice === 'included' ? (T.voice_prompt || null) : null,
   }
   if (!tier.sample) delete tier.sample
+  if (currency !== tpl.currency) delete (tier as Record<string, unknown>).bank_extra // the template's extra bank rows belong to its own account
   if (!tier.assessment) delete tier.assessment
 
   // Unique programme code and agreement version for this client.
   const slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'client'
   const code = `mm-${slug}-${randRef().slice(0, 4).toLowerCase()}`
   const version = `MM-AGREEMENT-${code.slice(3).toUpperCase()}-v1`
-  const { error: dErr } = await db.from('maktoub_legal_documents').insert({ version, kind: 'programme_agreement', title: 'Private Matchmaking Agreement', body: agreement({ intros, months, voice, ...P }) })
+  const { error: dErr } = await db.from('maktoub_legal_documents').insert({ version, kind: 'programme_agreement', title: 'Private Matchmaking Agreement', body: agreement({ intros, months, voice, ...P }).replace(...(b.law === 'saudi' ? ['It is governed by the laws of the United Arab Emirates.', 'It is governed by the laws of the Kingdom of Saudi Arabia.'] as [string, string] : ['', ''] as [string, string])) })
   if (dErr) throw dErr
   const { error: pErr } = await db.from('maktoub_programmes').insert({
     code, name: 'Private Matchmaking', category: 'Matchmaking', duration_days: Math.min(365, months * 30), prep_days: tpl.prep_days, live_sessions: tpl.live_sessions,
