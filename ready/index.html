@@ -1840,6 +1840,7 @@ async function load() {
     const fp = (v.tiers || []).some(t => t.first_page);
     if (fp && !PREVIEW_SKIP) {
       try { localStorage.setItem('mk_gate_' + (token || '').slice(0, 16), '1'); } catch (_) {}
+      if ((v.tiers || []).some(t => t.no_italic)) document.body.classList.add('no-italic'); // before the first page shows
       const fq = (v.tiers || []).map(t => t.first_page).find(x => x && typeof x === 'object');
       if (fq) { const gv = $('gateVerse'); gv.children[0].textContent = fq.ar || ''; gv.children[0].hidden = !fq.ar; gv.children[1].textContent = fq.en || ''; gv.children[1].style.fontSize = fq.ar ? '' : 'clamp(24px,3.4vw,34px)'; gv.children[2].textContent = fq.by || ''; }
       const g = $('gate'); g.classList.add('verse-on'); $('gateVerse').hidden = false; $('gateTitle').hidden = $('gateText').hidden = true; g.querySelector('.kicker').hidden = true;
