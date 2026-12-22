@@ -1359,7 +1359,8 @@ function opening(o, key) {
   const box = document.getElementById('opening'), card = document.getElementById('opCard');
   if (!o || !box) return;
   try { if (sessionStorage.getItem(key)) return; } catch (_) {}
-  if (o.card) document.getElementById('opT').textContent = o.card;
+  if (o.card) { const t = document.getElementById('opT'); t.textContent = o.card; if (o.card.length > 60) { t.style.fontSize = 'clamp(15px,2.6vw,18px)'; t.style.maxWidth = '28ch'; t.style.lineHeight = '1.45'; }
+    if (o.by) { const b = document.createElement('span'); b.textContent = o.by; b.style.cssText = 'display:block;margin-top:12px;font-family:"Instrument Sans",Arial,sans-serif;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#666;font-style:normal'; t.append(b); } }
   if (o.welcome) document.getElementById('opW').textContent = o.welcome;
   box.hidden = false; card.focus();
   let done = false;
