@@ -1599,7 +1599,7 @@ function renderSystem(v) {
   const leanMM = isMM(v) && !(v.documents || []).some(d => d.kind === 'health_consent');
   const rows = isMM(v) ? [
     waived(v) ? ['Independent assessment', at('bot_configuration') ? 'Complete' : 'Arranged after your transfer', 'A private conversation with an independent assessor, in place of voice analysis. It stays with Maktoub.', at('bot_configuration')] :
-    ['Voice analysis', v.voice.report_ready ? 'Report ready' : v.voice.recording ? 'Being analysed' : voiceOn ? 'Record in your portal' : 'Optional add-on', (leanMM ? 'About two minutes' : 'Two minutes') + ' of your voice, read across six chapters. Your report appears here.', !!v.voice.report_ready],
+    vs === 'none' ? null : ['Voice analysis', v.voice.report_ready ? 'Report ready' : v.voice.recording ? 'Being analysed' : voiceOn ? 'Record in your portal' : 'Optional add-on', (leanMM ? 'About two minutes' : 'Two minutes') + ' of your voice, read across six chapters. Your report appears here.', !!v.voice.report_ready],
     [leanMM ? 'Your intake' : 'Mind and body intake', v.intake_submitted_at ? 'Received' : 'To complete', leanMM ? 'You, your transition, your mindset and your week. It shapes your month and the search.' : 'Mindset, movement, food, sleep and recovery. It decides the protocol we recommend.', !!v.intake_submitted_at],
     leanMM && (selTier(v) || {}).track && selTier(v).track[3] ? [selTier(v).track[3][0], at('portal_ready') ? 'Done' : 'After your verification', selTier(v).track[3][1], at('portal_ready')] :
     leanMM ? ['Your deprogramming month', at('portal_ready') ? 'Under way' : 'After your reading', 'One objective, agreed after your reading, closed with a follow-up session.', at('active')] : ['Mindset review and support', at('active') ? 'Ongoing' : 'After your reading', 'Reviews at points we agree, and support through the search.', at('active')],
@@ -1617,7 +1617,7 @@ function renderSystem(v) {
       pr && pr.start_date ? 'Month 1 review around ' + fmtDay(plus(pr.start_date, 29)) + '. Month 2 around ' + fmtDay(plus(pr.start_date, 59)) + '. Final review ' + fmtDay(pr.end_date) + '.' : 'Month 1, Month 2 and your final 90-day review. Progress summaries land here after each one.', !!(pr && pr.start_date)],
     ['Notices', 'None yet', 'Updates from Maktoub about your programme, sessions and system appear here.', false],
   ];
-  $('sysList').replaceChildren(...rows.map(([t, st, d, live], n) => {
+  $('sysList').replaceChildren(...rows.filter(Boolean).map(([t, st, d, live], n) => {
     const li = el('li'); const body = el('span'); body.append(el('b', null, t), document.createTextNode(d));
     li.append(el('span', 'label', String(n + 1).padStart(2, '0')), body, el('span', 'chip' + (live ? ' live' : ''), st)); return li;
   }));
