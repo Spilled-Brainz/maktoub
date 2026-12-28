@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Weekly challenges · Maktoub</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:820px;padding:26px 5%;background:#f8f5ee;color:#262620;font:16px/1.5 system-ui}header,nav{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{border-bottom:1px solid #cdc6b9;padding-bottom:18px;letter-spacing:.1em}a{color:#63203b}h1,h2{font:normal 40px Georgia;letter-spacing:-.03em;margin:24px 0 12px}h2{font-size:26px;margin-top:0}p{white-space:pre-wrap;overflow-wrap:anywhere}section{padding:22px;background:white;border-radius:16px;margin:16px 0}input,textarea,select,button,.action{font:inherit;border-radius:10px;padding:12px;border:1px solid #d1cdc5;background:white;max-width:100%;margin:5px 0}input,textarea,select{display:block;width:100%}input[type=checkbox]{display:inline;width:auto;margin-right:10px}button,.action{cursor:pointer;color:white;background:#56203a;text-decoration:none;border:none;display:inline-block}button.alt{background:#eeeae2;color:#292921}button:disabled{opacity:.5}label{display:block;margin:12px 0}small{color:#665d51}#status{position:sticky;top:0;background:#f8f5ee;color:#762040}#status:not(:empty){padding:10px 0}
-</style>
+audio{width:100%;margin-top:14px}small{display:block;margin:10px 0}li{margin-bottom:12px}ol{padding-left:24px}.letter{padding-bottom:22px;border-bottom:1px solid #ddd6ca;margin-bottom:20px}.letter h2{color:#56203a}h3{font:normal 24px Georgia;margin-bottom:14px}button,a.action{margin-right:6px}button{white-space:normal}textarea{resize:vertical}p,li{line-height:1.6}section{padding:clamp(18px,4vw,36px)}.writing{font-size:17px}.writing p{line-height:1.7}body{padding-bottom:60px}button:focus-visible,a:focus-visible{outline:3px solid #925471;outline-offset:3px}</style>
 <header><a href="/login/">MAKTOUB</a><a href="/login/">My portal</a></header>
 <h1>Weekly challenges</h1><div id="status" role="status"></div><main></main>
 <script type="module">
@@ -22,7 +22,7 @@ async function api(action,data={}){
  const session=JSON.parse(sessionStorage.getItem('maktoub_session')||'null')
  if(!session?.access_token){login();throw Error()}
  const r=await fetch('https://pmjvpnqmklxxpswwvbmv.supabase.co/functions/v1/weekly-portal',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,slot,...data}),cache:'no-store'})
- if(r.status===401){sessionStorage.removeItem('maktoub_session');login();throw Error()}
+ if(r.status===401){if(action==='recording'||action==='answer')throw Error('Your session expired. Sign in again in another tab.');sessionStorage.removeItem('maktoub_session');login();throw Error()}
  if(r.status===403)throw Error('Weekly challenges are available by invitation only.')
  if(!r.ok)throw Error(action==='connect'?'Check the bot secret and use a new bot with no webhook.':'Unable to save or load. Check the fields and your connection.')
  return r.json()
@@ -37,13 +37,122 @@ async function act(action,data={},after){
  render(v);status.textContent=action==='view'?'':'Saved.'
  }catch(e){status.textContent=e.message||'Please sign in again.'}finally{busy=false}
 }
+let capture=null,urls=[]
+function clearMedia(){
+ if(capture)capture.cancel()
+ for(const url of urls)URL.revokeObjectURL(url)
+ urls=[]
+}
+function player(parent,blob){
+ const a=add(parent,'audio');a.controls=true;a.preload='metadata'
+ a.src=URL.createObjectURL(blob);urls.push(a.src)
+ return a
+}
+function listen(parent,row){
+ const play=btn(parent,'Listen to voice note',async()=>{
+  play.disabled=true
+  try{
+   const voice=await api('listen',{id:row.id})
+   if(!play.isConnected)return
+   const audio=player(parent,new Blob([Uint8Array.from(atob(voice.recording),c=>c.charCodeAt(0))],{type:voice.format}))
+   play.remove();audio.play().catch(()=>{})
+  }catch{play.disabled=false;status.textContent='Couldn’t load the voice note. Please sign in again and retry.'}
+ },true)
+}
+function reply(c,row){
+ add(c,'h3','Your response')
+ const ans=add(c,'textarea');ans.rows=5;ans.maxLength=6000;ans.dir='auto';ans.placeholder='Write here, record below, or do both.';ans.setAttribute('aria-label','Written response')
+ const tools=add(c,'div'),note=add(c,'small','You can listen back or discard before submitting. Only submit what you want Deena to read or hear. No AI or transcription. Unsent work disappears if you leave this page.')
+ const stage=add(c,'div'),msg=add(c,'p');msg.setAttribute('role','status')
+ let blob=null,working=false
+ const mime=window.MediaRecorder&&navigator.mediaDevices?.getUserMedia&&['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x))
+ const captureBtn=btn(tools,'Record voice note · up to 5 min',start,true)
+ if(!mime){captureBtn.hidden=true;note.textContent='Voice recording requires a browser with microphone access. Try Safari or Chrome, or type your answer here.'}
+ const submit=btn(c,'Submit to portal',async()=>{
+  if(working||busy||capture)return
+  if(!blob&&!ans.value.trim()){msg.textContent='Write a response or record a voice note first.';return}
+  if(!confirm(blob?'Share this recording and any written answer with Deena? Your response will be saved in your portal.':'Submit your answer to Deena? You can read it here after submission.'))return
+  const originalSlot=slot
+  try{
+   working=true;submit.disabled=true;tools.inert=true;stage.inert=true;ans.readOnly=true
+   msg.textContent='Saving your response…'
+   const payload={id:row.id,answer:ans.value}
+   if(blob){
+    payload.mime=blob.type.split(';')[0]
+    payload.clip=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob)})
+   }
+   if(!submit.isConnected||slot!==originalSlot)return
+   await api(blob?'recording':'answer',payload)
+   if(!submit.isConnected)return
+   msg.textContent='Saved. You can revisit your response here.'
+   submit.remove();captureBtn.remove();note.remove();stage.querySelector('button')?.remove()
+   try{const updated=await api('view');if(c.isConnected)render(updated)}catch{}
+  }catch{msg.textContent='Couldn’t confirm your submission. Keep this page open and check your connection before retrying.'}
+  finally{working=false;submit.disabled=false;tools.inert=false;stage.inert=false;if(submit.isConnected)ans.readOnly=false}
+ })
+ async function start(){
+  if(capture||working){msg.textContent='Finish the current recording first.';return}
+  let stream,rec,timer,aborted=false,parts=[]
+  function end(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());if(capture===active)capture=null;submit.disabled=false;captureBtn.disabled=false;captureBtn.hidden=!!blob;captureBtn.textContent='Record voice note · up to 5 min';captureBtn.onclick=start}
+  function cancel(){aborted=true;if(rec?.state==='recording')rec.stop();end()}
+  function stop(){if(rec?.state==='recording'){captureBtn.disabled=true;rec.stop()}}
+  const active={cancel};capture=active
+  captureBtn.disabled=true;submit.disabled=true;msg.textContent='Allow microphone access to start.'
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true})
+   if(aborted||!c.isConnected){end();return}
+   rec=new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:64000})
+   rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
+   rec.onerror=()=>{cancel();msg.textContent='Recording stopped. Please try again.'}
+   rec.onstop=()=>{
+    if(aborted)return
+    const clip=new Blob(parts,{type:mime.split(';')[0]})
+    if(!clip.size||clip.size>6291456){end();msg.textContent='Please record a shorter voice note.';return}
+    blob=clip;end();stage.replaceChildren()
+    const audio=player(stage,blob)
+    btn(stage,'Discard recording',()=>{audio.pause();URL.revokeObjectURL(audio.src);blob=null;stage.replaceChildren();captureBtn.hidden=false;msg.textContent='Recording discarded.'},true)
+    msg.textContent='Ready to review. Nothing has been sent.'
+   }
+   rec.start();const startTime=Date.now()
+   captureBtn.disabled=false;captureBtn.onclick=stop;captureBtn.textContent='Stop recording'
+   msg.textContent='Recording · 0:00'
+   timer=setInterval(()=>{const s=Math.floor((Date.now()-startTime)/1000);msg.textContent='Recording · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=300)stop()},250)
+  }catch{cancel();msg.textContent='Microphone unavailable. Allow access in your browser settings or write your answer instead.'}
+ }
+}
+function welcome(box,v){
+ const letter=add(box,'div');letter.className='letter'
+ const lines=v.welcome.split('\n\n')
+ add(letter,'h2',lines.shift())
+ for(const line of lines)add(letter,'p',line)
+ const booking=add(letter,'a','Book your next session ↗')
+ booking.className='action';booking.href='https://maktoub.app/book';booking.target='_blank';booking.rel='noopener noreferrer'
+}
+function instructions(box,v){
+ if(v.linked){
+  add(box,'h3','How to use your portal')
+  add(box,'p','Your first exercise opens when you activate Lumi Agenda. The rest arrive on Sundays at 10 AM Saudi time. Tap Open portal in Telegram, then scroll to your exercise. Write or record your response here and tap Submit to portal.')
+ }else{
+  add(box,'h3','Activate Lumi Agenda')
+  const steps=add(box,'ol'),first=add(steps,'li')
+  const download=add(first,'a','Download Telegram');download.href='https://telegram.org/apps';download.target='_blank';download.rel='noopener noreferrer'
+  first.append(' if you need it. Sign in with your phone number and allow notifications.')
+  add(steps,'li','Tick the consent box below, then tap Link Telegram.')
+  add(steps,'li','Tap Open Telegram and tap Start. Check that the chat is @'+v.handle+', then press Start inside Telegram. Your private link expires in 10 minutes.')
+  add(steps,'li','When the welcome message arrives, return to this page and tap Refresh. Your first exercise will appear below.')
+  add(steps,'li','Write your answer or record a voice note. Listen back, then tap Submit to portal and confirm.')
+  add(box,'p','The remaining January exercises arrive on Sundays at 10 AM Saudi time. If asked to sign in again, enter your Maktoub email and choose “Email me a sign-in link”. Open the latest link in the same browser.')
+ }
+ add(box,'small','Telegram is for reminders. Keep your answers here. You and Deena can read your responses and play your recordings. Contact Deena for corrections or deletion.')
+}
 function render(v){
+ clearMedia()
  main.replaceChildren();slot=v.slot
  const box=add(main,'section')
  if(v.admin){
  const who=select(box,'Client',v.people.map(x=>[x.slot,x.name]),v.slot)
  who.onchange=()=>{if(busy){who.value=slot;return}const next=who.value;who.value=slot;act('view',{slot:next})}
- }else add(box,'h2',v.people[0].name)
+ }else if(v.welcome)welcome(box,v);else add(box,'h2',v.people[0].name)
  add(box,'p',(v.handle?'@'+v.handle:'Telegram setup pending')+' · '+(v.linked?'Linked':'Unlinked')+' · '+(v.paused?'Reminders paused':'Reminders enabled'))
  if(v.admin){
  add(box,'small','Bot secret · WEEKLY_'+slot+'  /  Use a separate new bot for each client.')
@@ -78,7 +187,7 @@ function render(v){
  }
  edit();v.edit=row=>{edit(row);editor.scrollIntoView()}
  }else{
- add(box,'p','Your answers are saved here and readable by you and the Maktoub founder. Submit only what you want to share. Contact Deena for corrections or deletion.')
+ if(v.welcome)instructions(box,v);else add(box,'p','Your answers are saved here and readable by you and the Maktoub founder. Submit only what you want to share. Contact Deena for corrections or deletion.')
  if(v.linked)btn(box,'Disconnect Telegram',()=>act('disconnect'),true)
  else if(v.handle){
  const label=add(box,'label'),check=add(label,'input');check.type='checkbox'
@@ -88,20 +197,24 @@ function render(v){
  act('pair',{accept:true},r=>{link.replaceChildren();const a=add(link,'a','Open Telegram and tap Start');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.className='action';add(link,'p','Private link valid for 10 minutes. Do not forward. Return here after the welcome message and tap Refresh.');btn(link,'Refresh',()=>act('view'),true);btn(link,'Cancel link',()=>act('disconnect'),true)})})
  }
  }
- if(!v.rows.length)add(main,'p','No challenges yet.')
+ if(!v.rows.length)add(main,'p',v.welcome&&!v.linked?'Your first exercise will unlock when you tap Start in Telegram.':'No challenges yet.')
  for(const row of v.rows){
  const c=add(main,'section'),future=row.on_start?!row.opened_at:Date.parse(row.due)>Date.now()
  add(c,'small',(row.on_start?'On activation':new Date(row.due).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'})+' · Riyadh')+' · '+(!row.approved?'Draft':row.answered_at?'Answered':future?'Scheduled':'Open'))
- add(c,'p',row.prompt).dir='auto'
- if(row.answered_at){add(c,'small','Response');add(c,'p',row.answer).dir='auto'}
+ if(row.on_start&&v.welcome&&row.prompt.includes('\n\n')){
+  const chunks=row.prompt.split('\n\n');c.className='writing';add(c,'h2',chunks.shift())
+  for(const chunk of chunks)add(c,'p',chunk).dir='auto'
+ }else add(c,'p',row.prompt).dir='auto'
+ if(row.answered_at){add(c,'small','Response');if(!row.voice||row.answer!=='Voice note')add(c,'p',row.answer).dir='auto';if(row.voice)listen(c,row)}
  else if(v.admin&&(future||!row.approved)){btn(c,'Edit',()=>v.edit(row));btn(c,'Cancel challenge',()=>{if(confirm('Remove this scheduled challenge?'))act('cancel',{id:row.id})},true)}
+ else if(!v.admin&&v.welcome)reply(c,row)
  else if(!v.admin){
  const ans=add(c,'textarea');ans.rows=4;ans.maxLength=6000;ans.dir='auto';ans.placeholder='Your response'
  btn(c,'Submit to portal',()=>{if(ans.value.trim()&&confirm('Submit your answer to Deena? You can read it here after submission.'))act('answer',{id:row.id,answer:ans.value})})
  }
  }
 }
-window.onpagehide=()=>main.replaceChildren()
+window.onpagehide=()=>{clearMedia();main.replaceChildren()}
 window.onpageshow=e=>{if(e.persisted)act('view')}
 act('view')
 </script></html>
