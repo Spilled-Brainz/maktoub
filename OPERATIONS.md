@@ -198,3 +198,9 @@ The founder's master Lumi (web and Telegram, founder rooms only) speaks in a per
 - To look at a page before the client does, use the preview link (`&preview=founder`). It never sets a passcode. Do not open the client's own link and choose a passcode for them.
 - Five tries per 15 minutes and twenty per day, per link. The passcode is never stored. Function `maktoub-door`, table `maktoub_doors`, page script `/door.js`, migration `2026-12-28-client-passcodes.sql`.
 - Do not change `door_pepper` in `maktoub_internal_config`: every passcode would stop working and every link would need reissuing.
+
+## Co-founder letter (28 December 2026)
+
+- `/careers/` is the founder's co-founder letter; `/career/` redirects to it. The wording is the founder's own.
+- "Write to me" posts to `maktoub-cofounder`, which saves the reply in `maktoub_cofounder_replies` (RLS on, service role only, separate from `maktoub_people`) and sends it to the founder bot. Limit: 5 replies an hour per IP, plus a honeypot.
+- `telegram_sent_at` is set only after Telegram accepts the message. An unsent reply goes out with the next one.
