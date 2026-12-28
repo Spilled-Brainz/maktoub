@@ -190,3 +190,11 @@ The founder's master Lumi (web and Telegram, founder rooms only) speaks in a per
 - The house template carries every design decision (verse first page, opening card, Welcome, no photo, no italics, Introductions tab, review buttons, payee and bank rows). Edit `mm-house` in the table editor to change the default for all future clients; existing clients keep what they were created with.
 - AED uses the template's UAE payee; any other currency falls back to the global bank settings.
 - Women clients: the portal and the introduction page switch she/her to he/him automatically; the founder's profile text is never changed.
+
+## Client passcodes (added 28 December 2026)
+
+- Every client link (`/ready/`, `/onboard/`, the report and Lumi) asks the client to choose a six-digit passcode the first time it is opened, and asks for it again on each new device. After that the link alone opens nothing.
+- Forgotten passcode: use "Reissue link" in the console and send the new link. The client chooses a new passcode; nothing else changes.
+- To look at a page before the client does, use the preview link (`&preview=founder`). It never sets a passcode. Do not open the client's own link and choose a passcode for them.
+- Five tries per 15 minutes and twenty per day, per link. The passcode is never stored. Function `maktoub-door`, table `maktoub_doors`, page script `/door.js`, migration `2026-12-28-client-passcodes.sql`.
+- Do not change `door_pepper` in `maktoub_internal_config`: every passcode would stop working and every link would need reissuing.

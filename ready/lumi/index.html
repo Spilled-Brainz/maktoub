@@ -63,6 +63,7 @@
 </div>
 
 <script src="/lumi/chat.js"></script>
+<script src="/door.js"></script>
 <script>
 (() => {
 'use strict';
@@ -131,7 +132,7 @@ async function enter() {
 async function boot() {
   if (!token) return stop('Please open your private link.', 'Lumi opens from the private link Maktoub sent you. Open that link once on this device and it will be here.');
   let j;
-  try { j = await call('load'); }
+  try { token = await MaktoubDoor.open(token, KEY); j = await call('load'); }
   catch (e) { return stop(e.status === 403 ? 'Not open yet.' : 'This link is not working.', e.message); }
   first = j.first_name || '';
   if (!j.connected) return stop('Almost ready.', 'Lumi is being prepared. Please check back soon.');

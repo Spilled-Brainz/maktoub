@@ -379,6 +379,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
 </main>
 <footer id="foot" hidden><span>Questions? Reply to the message that brought you here.</span><span id="footRef"></span></footer>
 
+<script src="/door.js"></script>
 <script>
 (() => {
 'use strict';
@@ -675,6 +676,7 @@ async function load() {
   const REPORT_FLAG = 'maktoub_report_ready';
   try { if (localStorage.getItem(REPORT_FLAG)) { $('gateKicker').textContent = 'Maktoub'; $('gateTitle').textContent = 'Your report is loading…'; } } catch (_) {}
   try {
+    token = await MaktoubDoor.open(token, KEY);
     const v = await call('load');
     if (v.report) { try { localStorage.setItem(REPORT_FLAG, '1'); } catch (_) {} location.replace('/ready/report/?from=onboard'); return; }
     try { localStorage.removeItem(REPORT_FLAG); } catch (_) {}
