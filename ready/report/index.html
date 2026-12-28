@@ -28,6 +28,7 @@ p{margin:0 0 14px}
 header.top{position:sticky;top:0;z-index:30;background:rgba(253,252,250,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--hair)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:58px;padding:0 var(--pad);max-width:1240px;margin:0 auto}
 .brand{font-size:14px;font-weight:500;letter-spacing:.14em;text-decoration:none}
+.weekly-entry{flex:none;background:var(--navy);color:white;text-decoration:none;font-size:12px;letter-spacing:.04em;padding:8px 14px;border-radius:4px;white-space:nowrap}
 .who{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--smoke);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who a{text-decoration:none;border-bottom:1px solid var(--hair);padding-bottom:1px;margin-left:12px;color:var(--ink)}
 .views{display:flex;gap:26px;padding:0 var(--pad);max-width:1240px;margin:0 auto;border-top:1px solid var(--hair);overflow-x:auto;scrollbar-width:none}
@@ -379,7 +380,7 @@ footer button{font-size:11px;letter-spacing:.1em;text-transform:uppercase;border
 </head>
 <body>
 <header class="top">
-  <div class="bar"><a class="brand" href="#overview" id="brand">MAKTOUB</a><div class="who" id="who"></div></div>
+  <div class="bar"><a class="brand" href="#overview" id="brand">MAKTOUB</a><div class="who" id="who"></div><a class="weekly-entry" id="weeklyEntry" href="/weekly/" referrerpolicy="no-referrer" hidden>Weekly challenges</a></div>
   <div class="views" role="tablist" aria-label="Report sections" id="views" hidden>
     <button role="tab" data-v="report" aria-selected="true">Voice report</button>
     <button role="tab" data-v="notes" aria-selected="false">Session notes</button>
@@ -450,6 +451,7 @@ async function getData() {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || 'Please try again in a moment.'), { title: r.status === 401 ? 'This link is no longer active.' : 'We could not open your report.' });
   if (!j.report) throw Object.assign(new Error('Your voice report appears here once it has been written and released. We will let you know.'), { title: 'Your report is being prepared.', portal: true });
+  $('weeklyEntry').hidden = j.weekly_enabled !== true;
   TOKEN = token; (j.assessments || []).forEach(a => { ASSESS[a.kind] = a; });
   DOCS = { documents: j.documents || [], signed: j.signed || null, invoices: j.invoices || (j.invoice ? [j.invoice] : []) };
   return { report: j.report, who: { first_name: j.first_name, reference: j.reference } };
