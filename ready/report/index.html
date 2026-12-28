@@ -398,6 +398,7 @@ footer button{font-size:11px;letter-spacing:.1em;text-transform:uppercase;border
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"><div class="grab"></div><button class="x" id="sheetX" type="button">Close</button><div id="sheetBody"></div></div>
 
+<script src="/door.js"></script>
 <script>
 (() => {
 'use strict';
@@ -444,6 +445,7 @@ async function getData() {
   try { if (q) { localStorage.setItem(SRC.key, q); sessionStorage.setItem(SRC.key, q); } token = q || stored(SRC.key); } catch (_) { token = q || null; }
   if (q || params.has('from')) history.replaceState(null, '', location.pathname + (SRC === SOURCES.onboard ? '?from=onboard' : '') + location.hash);
   if (!token) throw Object.assign(new Error('This report opens from the private link Maktoub sent you. Open that link once on this device and your report will be here.'), { title: 'Please open your private link.' });
+  token = await MaktoubDoor.open(token, SRC.key);
   const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', token }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || 'Please try again in a moment.'), { title: r.status === 401 ? 'This link is no longer active.' : 'We could not open your report.' });

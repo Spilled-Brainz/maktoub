@@ -835,6 +835,7 @@ footer{padding:28px var(--pad) 44px;border-top:1px solid var(--hair);font-size:1
 </main>
 <footer id="foot" hidden><span id="footNote">Questions? Reply to the message that brought you here.</span><span id="footRef"></span></footer>
 
+<script src="/door.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1837,6 +1838,7 @@ $$('[data-go]').forEach(b => b.addEventListener('click', () => { const s = +b.da
 async function load() {
   if (!token) { gate('Please open your private link.', 'This page opens only from the private link Maktoub sent you. If you no longer have it, reply to our message and we will send it again.'); return; }
   try {
+    token = await MaktoubDoor.open(token, KEY, { preview: PREVIEW });
     const v = await call('load');
     const fp = (v.tiers || []).some(t => t.first_page);
     if (fp && !PREVIEW_SKIP) {

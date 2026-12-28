@@ -51,9 +51,9 @@ begin
   return new;
 end $$;
 
--- First offered on mm-mohammed, extended tier (SAR 10,000): SAR 5,000 now, SAR 5,000 in January 2027.
+-- First offered on one client programme.
 update public.maktoub_programmes p
 set tiers = (select jsonb_agg(case when t->>'code' = 'extended'
     then t || jsonb_build_object('instalments', jsonb_build_object('first_minor', 500000, 'balance_minor', 500000, 'due_on', '2027-01-01', 'due_label', 'in January 2027, before matchmaking begins'))
     else t end order by ord) from jsonb_array_elements(p.tiers) with ordinality as x(t, ord))
-where p.code = 'mm-mohammed';
+where p.code = 'mm-client';
