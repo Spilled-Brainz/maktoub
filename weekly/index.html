@@ -51,7 +51,20 @@ function render(v){
  const tone=select(box,'Reminder wording',[['neutral','Neutral'],['warm','Warm'],['direct','Direct'],['arabic','Arabic']],v.tone)
  const state=select(box,'Telegram delivery',[['off','Paused'],['on','Enabled']],v.paused?'off':'on')
  btn(box,'Save settings',()=>act('settings',{tone:tone.value,paused:state.value==='off'}))
- add(box,'p','Questions appear in the portal at the scheduled time even when Telegram is paused. Only the latest challenge triggers notifications, for up to seven days.')
+ add(box,'p','Only approved challenges appear after their release time and review window. Editing a scheduled question returns it to draft. Pausing Telegram stops notifications only.')
+ const months=[...new Set(v.rows.map(r=>r.review_month))].sort()
+ for(const month of months){
+ const group=add(main,'section'),items=v.rows.filter(r=>r.review_month===month).reverse(),drafts=items.filter(r=>!r.approved)
+ const title=new Date(month+'T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric'})
+ add(group,'h2',title)
+ add(group,'small',drafts.length?drafts.length+' pending approval':'Approved')
+ for(const item of items){
+ const detail=add(group,'details')
+ add(detail,'summary',new Date(item.due).toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh',day:'numeric',month:'short'})+' · '+item.prompt)
+ if(!item.approved||Date.parse(item.due)>Date.now())btn(detail,'Edit',()=>v.edit(item),true)
+ }
+ if(drafts.length)btn(group,'Approve '+title,()=>{if(confirm('Approve '+drafts.length+' challenges for '+v.people.find(p=>p.slot===slot).name+'?'))act('approve',{month,ids:drafts.map(r=>r.id)})})
+ }
  const editor=add(main,'section')
  function edit(row={}){
  editor.replaceChildren();add(editor,'h2',row.id?'Edit challenge':'Schedule a challenge')
@@ -59,7 +72,7 @@ function render(v){
  const date=add(add(editor,'label','Release · Saudi Arabia (UTC+3)'),'input');date.type='datetime-local'
  if(row.due)date.value=new Date(Date.parse(row.due)+10800000).toISOString().slice(0,16)
  const hours=select(editor,'Follow up once if unanswered',[[0,'Never'],[24,'After 24 hours'],[48,'After 48 hours'],[72,'After 72 hours']],row.follow_hours??48)
- btn(editor,'Save challenge',()=>{if(!prompt.value.trim()||!date.value||Date.parse(date.value+':00+03:00')<=Date.now()){status.textContent='Enter a question and a future release time.';return}
+ btn(editor,'Save draft',()=>{if(!prompt.value.trim()||!date.value||Date.parse(date.value+':00+03:00')<=Date.now()){status.textContent='Enter a question and a future release time.';return}
  act('save',{prompt:prompt.value,due:date.value+':00+03:00',hours:Number(hours.value),id:row.id})})
  if(row.id)btn(editor,'Cancel edit',()=>edit(),true)
  }
@@ -78,10 +91,10 @@ function render(v){
  if(!v.rows.length)add(main,'p','No challenges yet.')
  for(const row of v.rows){
  const c=add(main,'section'),future=Date.parse(row.due)>Date.now()
- add(c,'small',new Date(row.due).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'})+' · Riyadh · '+(row.answered_at?'Answered':future?'Scheduled':'Open'))
+ add(c,'small',new Date(row.due).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'})+' · Riyadh · '+(!row.approved?'Draft':row.answered_at?'Answered':future?'Scheduled':'Open'))
  add(c,'p',row.prompt).dir='auto'
  if(row.answered_at){add(c,'small','Response');add(c,'p',row.answer).dir='auto'}
- else if(v.admin&&future){btn(c,'Edit',()=>v.edit(row));btn(c,'Cancel challenge',()=>{if(confirm('Remove this scheduled challenge?'))act('cancel',{id:row.id})},true)}
+ else if(v.admin&&(future||!row.approved)){btn(c,'Edit',()=>v.edit(row));btn(c,'Cancel challenge',()=>{if(confirm('Remove this scheduled challenge?'))act('cancel',{id:row.id})},true)}
  else if(!v.admin){
  const ans=add(c,'textarea');ans.rows=4;ans.maxLength=6000;ans.dir='auto';ans.placeholder='Your response'
  btn(c,'Submit to portal',()=>{if(ans.value.trim()&&confirm('Submit your answer to Deena? You can read it here after submission.'))act('answer',{id:row.id,answer:ans.value})})
