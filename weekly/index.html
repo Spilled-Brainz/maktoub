@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Weekly challenges · Maktoub</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:820px;padding:26px 5%;background:#f8f5ee;color:#262620;font:16px/1.5 system-ui}header,nav{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{border-bottom:1px solid #cdc6b9;padding-bottom:18px;letter-spacing:.1em}a{color:#63203b}h1,h2{font:normal 40px Georgia;letter-spacing:-.03em;margin:24px 0 12px}h2{font-size:26px;margin-top:0}p{white-space:pre-wrap;overflow-wrap:anywhere}section{padding:22px;background:white;border-radius:16px;margin:16px 0}input,textarea,select,button,.action{font:inherit;border-radius:10px;padding:12px;border:1px solid #d1cdc5;background:white;max-width:100%;margin:5px 0}input,textarea,select{display:block;width:100%}input[type=checkbox]{display:inline;width:auto;margin-right:10px}button,.action{cursor:pointer;color:white;background:#56203a;text-decoration:none;border:none;display:inline-block}button.alt{background:#eeeae2;color:#292921}button:disabled{opacity:.5}label{display:block;margin:12px 0}small{color:#665d51}#status{position:sticky;top:0;background:#f8f5ee;color:#762040}#status:not(:empty){padding:10px 0}
+</style>
+<header><a href="/login/">MAKTOUB</a><a href="/login/">My portal</a></header>
+<h1>Weekly challenges</h1><div id="status" role="status"></div><main></main>
+<script type="module">
+const main=document.querySelector('main'),status=document.querySelector('#status')
+let slot='',busy=false
+function add(parent,tag,s=''){const e=document.createElement(tag);e.textContent=s;parent.append(e);return e}
+function btn(p,s,fn,alt=false){const b=add(p,'button',s);if(alt)b.className='alt';b.onclick=fn;return b}
+function select(p,title,items,val){
+ const e=add(add(p,'label',title),'select')
+ for(const [v,t] of items){add(e,'option',t).value=v}
+ e.value=val;return e
+}
+function login(){
+ localStorage.setItem('maktoub_after_login',JSON.stringify({path:'/weekly/',at:Date.now()}))
+ location.replace('/login/')
+}
+async function api(action,data={}){
+ const session=JSON.parse(sessionStorage.getItem('maktoub_session')||'null')
+ if(!session?.access_token){login();throw Error()}
+ const r=await fetch('https://pmjvpnqmklxxpswwvbmv.supabase.co/functions/v1/weekly-portal',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,slot,...data}),cache:'no-store'})
+ if(r.status===401){sessionStorage.removeItem('maktoub_session');login();throw Error()}
+ if(r.status===403)throw Error('Weekly challenges are available by invitation only.')
+ if(!r.ok)throw Error(action==='connect'?'Check the bot secret and use a new bot with no webhook.':'Unable to save or load. Check the fields and your connection.')
+ return r.json()
+}
+async function act(action,data={},after){
+ if(busy)return
+ busy=true;status.textContent='Working…'
+ try{
+ const result=await api(action,data)
+ if(after){status.textContent='';after(result);return}
+ const v=action==='view'?result:await api('view')
+ render(v);status.textContent=action==='view'?'':'Saved.'
+ }catch(e){status.textContent=e.message||'Please sign in again.'}finally{busy=false}
+}
+function render(v){
+ main.replaceChildren();slot=v.slot
+ const box=add(main,'section')
+ if(v.admin){
+ const who=select(box,'Client',v.people.map(x=>[x.slot,x.name]),v.slot)
+ who.onchange=()=>{if(busy){who.value=slot;return}const next=who.value;who.value=slot;act('view',{slot:next})}
+ }else add(box,'h2',v.people[0].name)
+ add(box,'p',(v.handle?'@'+v.handle:'Telegram setup pending')+' · '+(v.linked?'Linked':'Unlinked')+' · '+(v.paused?'Reminders paused':'Reminders enabled'))
+ if(v.admin){
+ add(box,'small','Bot secret · WEEKLY_'+slot+'  /  Use a separate new bot for each client.')
+ btn(box,'Verify bot',()=>act('connect'),true)
+ const tone=select(box,'Reminder wording',[['neutral','Neutral'],['warm','Warm'],['direct','Direct'],['arabic','Arabic']],v.tone)
+ const state=select(box,'Telegram delivery',[['off','Paused'],['on','Enabled']],v.paused?'off':'on')
+ btn(box,'Save settings',()=>act('settings',{tone:tone.value,paused:state.value==='off'}))
+ add(box,'p','Questions appear in the portal at the scheduled time even when Telegram is paused. Only the latest challenge triggers notifications, for up to seven days.')
+ const editor=add(main,'section')
+ function edit(row={}){
+ editor.replaceChildren();add(editor,'h2',row.id?'Edit challenge':'Schedule a challenge')
+ const prompt=add(editor,'textarea');prompt.dir='auto';prompt.rows=4;prompt.maxLength=2000;prompt.placeholder='Your question or challenge';prompt.value=row.prompt||''
+ const date=add(add(editor,'label','Release · Saudi Arabia (UTC+3)'),'input');date.type='datetime-local'
+ if(row.due)date.value=new Date(Date.parse(row.due)+10800000).toISOString().slice(0,16)
+ const hours=select(editor,'Follow up once if unanswered',[[0,'Never'],[24,'After 24 hours'],[48,'After 48 hours'],[72,'After 72 hours']],row.follow_hours??48)
+ btn(editor,'Save challenge',()=>{if(!prompt.value.trim()||!date.value||Date.parse(date.value+':00+03:00')<=Date.now()){status.textContent='Enter a question and a future release time.';return}
+ act('save',{prompt:prompt.value,due:date.value+':00+03:00',hours:Number(hours.value),id:row.id})})
+ if(row.id)btn(editor,'Cancel edit',()=>edit(),true)
+ }
+ edit();v.edit=row=>{edit(row);editor.scrollIntoView()}
+ }else{
+ add(box,'p','Your answers are saved here and readable by you and the Maktoub founder. Submit only what you want to share. Contact Deena for corrections or deletion.')
+ if(v.linked)btn(box,'Disconnect Telegram',()=>act('disconnect'),true)
+ else if(v.handle){
+ const label=add(box,'label'),check=add(label,'input');check.type='checkbox'
+ label.append('I agree to link my Telegram chat ID for reminders. Telegram receives the reminders. Keep answers here. Disconnect anytime or send /stop.')
+ const link=add(box,'div')
+ btn(box,'Link Telegram',()=>{if(!check.checked){status.textContent='Please confirm before linking.';return}
+ act('pair',{accept:true},r=>{link.replaceChildren();const a=add(link,'a','Open Telegram and tap Start');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.className='action';add(link,'p','Private link valid for 10 minutes. Do not forward. Refresh here after one minute.');btn(link,'Refresh',()=>act('view'),true);btn(link,'Cancel link',()=>act('disconnect'),true)})})
+ }
+ }
+ if(!v.rows.length)add(main,'p','No challenges yet.')
+ for(const row of v.rows){
+ const c=add(main,'section'),future=Date.parse(row.due)>Date.now()
+ add(c,'small',new Date(row.due).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'})+' · Riyadh · '+(row.answered_at?'Answered':future?'Scheduled':'Open'))
+ add(c,'p',row.prompt).dir='auto'
+ if(row.answered_at){add(c,'small','Response');add(c,'p',row.answer).dir='auto'}
+ else if(v.admin&&future){btn(c,'Edit',()=>v.edit(row));btn(c,'Cancel challenge',()=>{if(confirm('Remove this scheduled challenge?'))act('cancel',{id:row.id})},true)}
+ else if(!v.admin){
+ const ans=add(c,'textarea');ans.rows=4;ans.maxLength=6000;ans.dir='auto';ans.placeholder='Your response'
+ btn(c,'Submit to portal',()=>{if(ans.value.trim()&&confirm('Submit your answer to Deena? You can read it here after submission.'))act('answer',{id:row.id,answer:ans.value})})
+ }
+ }
+}
+window.onpagehide=()=>main.replaceChildren()
+window.onpageshow=e=>{if(e.persisted)act('view')}
+act('view')
+</script></html>
