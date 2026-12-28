@@ -60,8 +60,8 @@ function render(v){
  add(group,'small',drafts.length?drafts.length+' pending approval':'Approved')
  for(const item of items){
  const detail=add(group,'details')
- add(detail,'summary',new Date(item.due).toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh',day:'numeric',month:'short'})+' · '+item.prompt)
- if(!item.approved||Date.parse(item.due)>Date.now())btn(detail,'Edit',()=>v.edit(item),true)
+ add(detail,'summary',(item.on_start?'On activation':new Date(item.due).toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh',day:'numeric',month:'short'}))+' · '+item.prompt)
+ if(!item.opened_at&&(!item.approved||Date.parse(item.due)>Date.now()))btn(detail,'Edit',()=>v.edit(item),true)
  }
  if(drafts.length)btn(group,'Approve '+title,()=>{if(confirm('Approve '+drafts.length+' challenges for '+v.people.find(p=>p.slot===slot).name+'?'))act('approve',{month,ids:drafts.map(r=>r.id)})})
  }
@@ -85,13 +85,13 @@ function render(v){
  label.append('I agree to link my Telegram chat ID for reminders. Telegram receives the reminders. Keep answers here. Disconnect anytime or send /stop.')
  const link=add(box,'div')
  btn(box,'Link Telegram',()=>{if(!check.checked){status.textContent='Please confirm before linking.';return}
- act('pair',{accept:true},r=>{link.replaceChildren();const a=add(link,'a','Open Telegram and tap Start');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.className='action';add(link,'p','Private link valid for 10 minutes. Do not forward. Refresh here after one minute.');btn(link,'Refresh',()=>act('view'),true);btn(link,'Cancel link',()=>act('disconnect'),true)})})
+ act('pair',{accept:true},r=>{link.replaceChildren();const a=add(link,'a','Open Telegram and tap Start');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.className='action';add(link,'p','Private link valid for 10 minutes. Do not forward. Return here after the welcome message and tap Refresh.');btn(link,'Refresh',()=>act('view'),true);btn(link,'Cancel link',()=>act('disconnect'),true)})})
  }
  }
  if(!v.rows.length)add(main,'p','No challenges yet.')
  for(const row of v.rows){
- const c=add(main,'section'),future=Date.parse(row.due)>Date.now()
- add(c,'small',new Date(row.due).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'})+' · Riyadh · '+(!row.approved?'Draft':row.answered_at?'Answered':future?'Scheduled':'Open'))
+ const c=add(main,'section'),future=row.on_start?!row.opened_at:Date.parse(row.due)>Date.now()
+ add(c,'small',(row.on_start?'On activation':new Date(row.due).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'})+' · Riyadh')+' · '+(!row.approved?'Draft':row.answered_at?'Answered':future?'Scheduled':'Open'))
  add(c,'p',row.prompt).dir='auto'
  if(row.answered_at){add(c,'small','Response');add(c,'p',row.answer).dir='auto'}
  else if(v.admin&&(future||!row.approved)){btn(c,'Edit',()=>v.edit(row));btn(c,'Cancel challenge',()=>{if(confirm('Remove this scheduled challenge?'))act('cancel',{id:row.id})},true)}
