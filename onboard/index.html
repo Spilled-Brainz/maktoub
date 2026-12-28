@@ -503,7 +503,7 @@ function apply(v, goTo) {
   const paid = !!p.verified_at;
   if (paid) {
     $('s4Title').textContent = v.report ? 'Your report is ready.' : 'You\u2019re all set.';
-    $('s4Intro').textContent = v.report ? 'Open it below to read it, take your assessments and book your report review.' : 'Your payment is verified and your place is confirmed.';
+    $('s4Intro').textContent = v.report ? 'Open it below to read it, take your assessments and book your report review.' : 'Your payment was verified on ' + fmtDate(p.verified_at) + ' and your place is confirmed.';
     $('s4Tag').textContent = 'Confirmed';
     $('payBox').hidden = true; $('bankCard').hidden = true; $('bankPending').hidden = true;
   }

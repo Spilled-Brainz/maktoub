@@ -204,3 +204,12 @@ The founder's master Lumi (web and Telegram, founder rooms only) speaks in a per
 - `/careers/` is the founder's co-founder letter; `/career/` redirects to it. The wording is the founder's own.
 - "Write to me" posts to `maktoub-cofounder`, which saves the reply in `maktoub_cofounder_replies` (RLS on, service role only, separate from `maktoub_people`) and sends it to the founder bot. Limit: 5 replies an hour per IP, plus a honeypot.
 - `telegram_sent_at` is set only after Telegram accepts the message. An unsent reply goes out with the next one.
+
+## Ready-written WhatsApp messages (28 December 2026)
+
+- The founder's Telegram bot hands over the right WhatsApp message, already written, with a "Send on WhatsApp" button (`wa.me`). The founder presses send from their own number. Nothing is sent to a client automatically, no AI answers, and replies arrive in the founder's WhatsApp.
+- Five moments: call approved, call moved (`booking_moved`), 09:00–20:59 Dubai on the day before (`booking_reminder`, cron `maktoub-day-before-reminder`; skipped if approved that same day), report published (`report_ready`), payment verified (`payment_verified`: first payment, balance or voice add-on).
+- Migration `supabase/migrations/2026-12-28-whatsapp-messages.sql`: triggers queue rows in `maktoub_notification_outbox`; records marked `is_test` are skipped; a failed alert never blocks the change that caused it.
+- Wording lives in the n8n workflow "Maktoub — New signup Telegram alerts", node Compose (copies in `supabase/n8n/`). Times show the client's city (city on file, then phone country code, otherwise Riyadh) and Dubai. An approved call that moves is also moved in Google Calendar.
+- New clients' invitation links are not covered: only a hash is stored, so use the WhatsApp button shown when the link is created.
+- Client pages show the date the payment was verified.
