@@ -96,7 +96,6 @@ Share the website event section for interest registration. Event leads appear in
 - Needs the migration `supabase/migrations/2026-11-20-assessments.sql` and a redeploy of `maktoub-programme` before it works live.
 - Founding clients (/onboard/) have the same report: stored in `maktoub_onboarding_reports`, built in /onboard/admin/ (Voice report section), opened from the client's onboarding link at /ready/report/?from=onboard. Publishing records the report as delivered.
 - Live since 20 Nov 2026: both new tables, `maktoub-onboard` v9 and the website. `maktoub-programme` has NOT been redeployed yet, so programme clients cannot save assessments until it is.
-- Razan Alharthi (MK-84P5AP): draft report saved 20 Nov 2026 from the analysis PDF of 17 Nov (the PDF was issued under a different name; her report carries only her own details). Not published.
 
 ## Report review booking (added 20 November 2026)
 
@@ -136,17 +135,14 @@ Share the website event section for interest registration. Event leads appear in
 ## How we work together (added 28 November 2026)
 
 - Matchmaking proposals (`/ready/`, How it works) and portals show a "How we work together" section when the tier carries a `rhythm` object: `intro`, `human` (You and Deena), `tech` (Lumi and your portal), `timeline` as `[from 'YYYY-MM', to 'YYYY-MM', title, text, key?]`, and `close`. The selected tier's `rhythm` is used first, then any tier's. In the signed portal, the phase covering the current month (Riyadh time) is highlighted as Now. No function or schema change: it is plain data in `maktoub_programmes.tiers`.
-- First set on `mm-mohammed`, extended tier: December deprogramming, January to April active matchmaking, membership completes in May.
 
 ## Two-transfer payment option (added 28 November 2026)
 
 - A tier may carry `instalments`: `{ first_minor, balance_minor, due_on, due_label }`. The client then chooses "In full" or "Two transfers" on the Transfer step; the choice is fixed when he reports the first transfer (`payment_plan` full or split).
 - Split: `price_minor` stays the full fee. Invoice 1 covers the first transfer ("transfer 1 of 2"); the balance has its own invoice once verified (`balance_invoice_number`, same MKT sequence). Columns `balance_*` on `maktoub_enrolments`; migration `2026-11-28-instalments.sql`.
 - Portal shows "Your second transfer" with bank details and an "I have transferred" button. Founder alert on report, with a Verify button on Telegram (callback `b:`/`bb:`); the console shows "Verify 2nd transfer", or "2nd transfer due" once the due date passes; `/readiness` flags it too.
-- Agreement: `{{FEE}}` spells out both options and that introductions begin once the second transfer is received. mm-mohammed now uses `MM-AGREEMENT-MA-2026-11-v9` (v8 with clause 9 updated for two transfers).
+- Agreement: `{{FEE}}` spells out both options and that introductions begin once the second transfer is received. mm-client now uses `MM-AGREEMENT-CLIENT-v9` (v8 with clause 9 updated for two transfers).
 - Not enforced by the system: the console does not block activation before the balance is paid. Introductions waiting for the second transfer is a founder rule.
-- First set on mm-mohammed, extended tier: SAR 5,000 after signing, SAR 5,000 due 1 January 2027. Paying in full is pre-selected and shown as the recommended card; two transfers is a quieter secondary choice.
-- 28 Nov 2026: mm-mohammed now offers only the extended option (SAR 10,000); the standard tier's custom proposal content was merged into it, his enrolment moved to extended, and the agreement is `MM-AGREEMENT-MA-2026-11-v10` (v9 with the standard option removed).
 - `maktoub-programme` v8 deployed 28 Nov 2026 (also ships the assessments code that was waiting for a redeploy).
 
 ## Founder sign-in by email link (added 1 December 2026)
@@ -179,7 +175,7 @@ The founder's master Lumi (web and Telegram, founder rooms only) speaks in a per
 - **Per-programme payee.** `maktoub_programmes.payee` (jsonb: `provider_name`, `provider_registration`, `account_name`, `bank_name`, `iban`, `swift`, `verified_at`) replaces the global bank details and seller name for that programme only: agreement `{{PROVIDER}}`, transfer page and invoices. Transfers stay blocked ("Bank details are being confirmed") until `verified_at` is set. Any country's IBAN is accepted here (the global settings still accept only SA IBANs). Set it in the Supabase table editor; there is no console form yet.
 - **Without voice analysis.** A tier with `voice_waived: true` sets `voice_addon_status` to `declined` when chosen. Its `assessment` object (`title`, `state`, `text`, `points`) shows as "Your independent assessment" in the portal, and the path and system rows describe the assessment instead of the voice report. Mark the assessment done by moving the record to `bot_configuration` or later.
 - **Portal content fields** (all optional, on the tier): `privacy` (a dark "Your privacy" section: `label`, `sub`, `title`, `items: [[title, text]]`), `sample` (link block to `/ready/report/?sample`), `show_amount` (show the fee on the transfer page of a lean matchmaking programme), `track` (`[null | [label, sub], …]` replacing the five "Your path" steps). The selected tier's content is used first, so two paths can carry different steps.
-- **Intake fix.** Sections hidden by `intake_skip` are no longer required on submission (before, a programme that skipped body/food/sleep/care could never submit, because weight, height and wake time were still required: this affected mm-mohammed). `maktoub-programme` v13.
+- **Intake fix.** Sections hidden by `intake_skip` are no longer required on submission (before, a programme that skipped body/food/sleep/care could never submit, because weight, height and wake time were still required: this affected mm-client). `maktoub-programme` v13.
 - **Introductions.** Table `maktoub_introductions` (RLS on, service role only; migration `2026-12-09-payee-and-introductions.sql`). One row per introduction: the client's enrolment, the match's first name, her private link (SHA-256 only), `for_match` (his anonymised profile, what she sees), `for_client` (her profile, what he sees after her yes), `teaser` (what he sees while pending), and her decision with the exact consent text hash (`MKT-INTRO-2026-12-v1`), name, IP hash and user agent.
   - She opens `maktoub.app/intro/?t=TOKEN`: Deena's letter, his profile, exactly what he will see about her, how it works, and Yes / Not this time. Founder preview without recording an open: add `&preview=founder`.
   - His portal (`/ready/`) shows "Your first introduction · Awaiting her yes" with the teaser, and "What she sees about you" word for word. After her yes, her profile opens there, but only once his agreement is signed. A declined introduction shows him only that the next is being prepared.
