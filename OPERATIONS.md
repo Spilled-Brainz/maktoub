@@ -215,3 +215,12 @@ The founder's master Lumi (web and Telegram, founder rooms only) speaks in a per
 - New clients' invitation links are not covered: only a hash is stored, so use the WhatsApp button shown when the link is created.
 - Client pages show the date the payment was verified.
 - The form asks for GitHub or LinkedIn (at least one), an optional "Why you?", and an optional time from the founder's free slots (`maktoub-book` GET). A chosen time is a request: it does not create a booking or hold the calendar, and candidates never enter `maktoub_people`.
+
+## Morning brief and Lumi's business facts (29 December 2026)
+
+- **Facts:** `maktoub_founder_facts(days)` is the one source for both the brief and master Lumi: calls, requests awaiting approval, the founder's Google Calendar, payments received / reported / owed, reports to write, and each client's stage. First names only; no contact details, client answers, check-ins, scores or medical data. Service role only. Migration `2026-12-29-morning-brief.sql`.
+- **Brief:** pg_cron job `maktoub-morning-brief` (every 15 minutes, 08:00 to 11:45 Dubai, Monday to Friday) calls `maktoub-companion`, which sends once a day from 08:30 on the founder's alert bot and retries if a send failed (`founder_brief_day` in `maktoub_internal_config`). It is written by code, not by the model. `select public.maktoub_brief_tick('preview')` builds it without sending; `'send'` sends an extra copy.
+- **Lumi:** master Lumi has the read-only tool `business_facts` on the web and on Telegram. Client check-ins and records still stay off Telegram.
+- **Calendar:** the hourly n8n sync also saves the founder's event titles to `maktoub_founder_agenda` (founder-only). `maktoub_calendar_busy`, used by the booking page, still holds times only. If the sync is over three hours old, the brief says so.
+- **Second transfer:** `balance_due_on` puts the amount in the brief under "Owed to you" until the client reports it.
+- **Deploying `maktoub-companion`:** the repository copy had fallen behind the live function (client affirmations were live but not committed). It was brought level on 29 December. Always compare with the live version before deploying. The function is deployed as a one-line entry file that imports this file from GitHub at a fixed commit, so what runs is exactly what is committed.
