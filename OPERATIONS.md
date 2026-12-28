@@ -201,7 +201,8 @@ The founder's master Lumi (web and Telegram, founder rooms only) speaks in a per
 
 ## Co-founder letter (28 December 2026)
 
-- `/careers/` is the founder's co-founder letter; `/career/` redirects to it. The wording is the founder's own.
+- `/careers/` shows one box per role; `/career/` redirects to it. The co-founder letter is `/careers/cto/`, in the founder's own wording.
+- To add a role: a new page under `/careers/`, a box in `careers/index.html`, and its key in `ROLES` in `maktoub-cofounder`.
 - "Write to me" posts to `maktoub-cofounder`, which saves the reply in `maktoub_cofounder_replies` (RLS on, service role only, separate from `maktoub_people`) and sends it to the founder bot. Limit: 5 replies an hour per IP, plus a honeypot.
 - `telegram_sent_at` is set only after Telegram accepts the message. An unsent reply goes out with the next one.
 
@@ -213,3 +214,4 @@ The founder's master Lumi (web and Telegram, founder rooms only) speaks in a per
 - Wording lives in the n8n workflow "Maktoub — New signup Telegram alerts", node Compose (copies in `supabase/n8n/`). Times show the client's city (city on file, then phone country code, otherwise Riyadh) and Dubai. An approved call that moves is also moved in Google Calendar.
 - New clients' invitation links are not covered: only a hash is stored, so use the WhatsApp button shown when the link is created.
 - Client pages show the date the payment was verified.
+- The form asks for GitHub or LinkedIn (at least one), an optional "Why you?", and an optional time from the founder's free slots (`maktoub-book` GET). A chosen time is a request: it does not create a booking or hold the calendar, and candidates never enter `maktoub_people`.
