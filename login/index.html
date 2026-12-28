@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;background:#fff}td,th{text-align:left;
 @media(max-width:650px){td,th{padding:10px} .hide-mobile{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<header><a class="brand" href="/">MAKTOUB</a><button id="logout" class="secondary" hidden>Sign out</button></header>
+<header><a class="brand" href="/">MAKTOUB</a><a id="weeklyNav" href="/weekly/" hidden>Weekly challenges</a><button id="logout" class="secondary" hidden>Sign out</button></header>
 <main>
 <section id="auth"><div><p class="label">Private access · Maktoub</p><h1>Welcome to your <span class="u">next step.<svg class="uline" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M1 12.4C30 6 64 10 99 3.6"/><path pathLength="100" d="M10 18.4C40 13.2 70 15.6 90 11.6"/></svg></span></h1><p class="lead">Sign in with the email you used with Maktoub.</p><p class="signoff">It’s written. <span class="ar" lang="ar">مكتوب</span></p></div>
 <div class="card stack"><label>Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
@@ -93,7 +93,7 @@ async function api(method,body){let r=await fetch(OPS,{method,headers:{'Authoriz
 try{const email=sessionStorage.getItem('maktoub_booking_email');if(email&&preferredSlot)$('email').value=email}catch(e){}
 if(validPreferredSlot(preferredSlot)){$('auth').querySelector('.muted').textContent='Your preferred time: '+new Date(preferredSlot).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',dateStyle:'full',timeStyle:'short'})+' Riyadh. Verify your email below, then submit your free call request for founder approval.'}
 function showBoard(){ $('auth').hidden=true;$('board').hidden=false;$('logout').hidden=false }
-function showAuth(){ $('auth').hidden=false;$('board').hidden=true;$('member').hidden=true;$('logout').hidden=true }
+function showAuth(){ $('weeklyNav').hidden=true; $('auth').hidden=false;$('board').hidden=true;$('member').hidden=true;$('logout').hidden=true }
 function addCell(tr,content){const td=document.createElement('td');if(content instanceof Node)td.append(content);else td.textContent=content==null?'':String(content);tr.append(td);return td}
 function personName(p){return p?.full_name||'Unknown'}
 function render(){
@@ -116,6 +116,8 @@ async function savePerson(){try{await api('PATCH',{mode:'person',id:p.id,stage:s
 }
 async function load(){record=await api('GET');showBoard();render()}
 async function signedIn(s){session={...s,expires_at:s.expires_at||(s.expires_in?Math.floor(Date.now()/1000)+s.expires_in:0)};s=session;sessionStorage.setItem('maktoub_session',JSON.stringify(s));
+$('weeklyNav').hidden=true;
+fetch(BASE+'/functions/v1/weekly-portal',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'eligible'})}).then(r=>r.json()).then(j=>{if(session===s&&j.ok===true)$('weeklyNav').hidden=false}).catch(()=>{});
 try{await load();msg('');return}catch(e){if(e.message!=='No team access'){msg(e.message);showAuth();return}}
 try{const r=await fetch(MEMBER,{headers:{Authorization:'Bearer '+session.access_token}}),j=await r.json();
 if(!r.ok)throw Error(j.error||'Unable to load account');$('auth').hidden=true;$('board').hidden=true;$('member').hidden=false;$('logout').hidden=false;
@@ -164,6 +166,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.query
  }
  if(hash.get('access_token')){history.replaceState(null,'',location.pathname);
   {const back=(()=>{try{const v=JSON.parse(localStorage.getItem('maktoub_after_login')||'null');localStorage.removeItem('maktoub_after_login');return v}catch(e){return null}})();
+   if(back&&back.path==='/weekly/'&&Date.now()-back.at<3600e3){sessionStorage.setItem('maktoub_session',JSON.stringify({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(hash.get('expires_in')||3600)}));location.replace('/weekly/');return}
    if(back&&['/lumi/','/ready/admin/','/ready/admin/new/','/onboard/admin/'].includes(back.path)&&Date.now()-back.at<3600e3){const v=JSON.stringify({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(hash.get('expires_in')||3600)});try{localStorage.setItem('maktoub_session',v)}catch(e){}sessionStorage.setItem('maktoub_session',v);location.replace(back.path);return}}
  await signedIn({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_in:Number(hash.get('expires_in')||3600),user:await fetch(BASE+'/auth/v1/user',{headers:{apikey:KEY,Authorization:'Bearer '+hash.get('access_token')}}).then(r=>r.json())});return}
  const saved=JSON.parse(sessionStorage.getItem('maktoub_session')||'null');
