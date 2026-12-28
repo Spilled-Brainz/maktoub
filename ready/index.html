@@ -1535,14 +1535,14 @@ function renderBalance(v) {
   const box = $('balanceWrap'), b = v.payment.balance;
   box.hidden = !b || !v.payment.verified_at; if (box.hidden) return;
   const head = el('div', 'section-head rule'); head.style.marginTop = '40px';
-  head.append(el('h3', null, 'Your second transfer'), el('span', 'label muted', b.verified_at ? 'Received' : b.reported_at ? 'Being verified' : 'Due ' + fmtDay(b.due_on)));
+  head.append(el('h3', null, 'Your second transfer'), el('span', 'label muted', b.verified_at ? 'Received' : b.reported_at ? 'Being verified' : b.due_on ? 'Due ' + fmtDay(b.due_on) : 'Date to be agreed'));
   head.firstChild.style.margin = '0';
   const kids = [head];
   if (b.verified_at) {
     const c = el('div', 'card'), m = el('div', 'done-mark'), t = el('div'); t.append(el('b', null, b.amount + ' received'), el('p', 'muted small', 'Verified ' + fmtDate(b.verified_at) + '. Your fee is paid in full, and your invoice is below.'));
     m.append(el('span', 'tick', '✓'), t); c.append(m); kids.push(c);
   } else {
-    const p = el('p', 'muted', b.amount + (b.due_label ? ', ' + b.due_label : '') + '. Introductions begin once it is received. Use the same account as your first transfer.'); p.style.maxWidth = '56ch'; kids.push(p);
+    const p = el('p', 'muted', b.amount + (b.due_label ? ', ' + b.due_label : '') + (isMM(v) ? '. Introductions begin once it is received' : '') + '. Use the same account as your first transfer.'); p.style.maxWidth = '56ch'; kids.push(p);
     const bank = v.payment.bank;
     if (bank) { const dl = el('dl', 'bank'); [['Account name', bank.account_name], ['Bank', bank.bank_name], ['IBAN', bank.iban.replace(/(.{4})/g, '$1 ').trim()], ['SWIFT / BIC', bank.swift], ['Amount', b.amount]].filter(r => r[1]).forEach(([k, val]) => { const d = el('div'); d.append(el('dt', null, k), el('dd', k === 'IBAN' ? 'mono' : null, val)); dl.append(d); }); kids.push(dl); }
     if (b.reported_at) kids.push(el('p', 'small muted', 'You told us on ' + fmtDate(b.reported_at) + '. We confirm once it appears in our account.'));
