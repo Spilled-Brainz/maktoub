@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F1EA">
+<title>Careers | Maktoub</title>
+<meta name="description" content="Help build Maktoub and Lumiora, the relationship-intelligence system underneath it. Open roles in engineering and product design.">
+<link rel="canonical" href="https://maktoub.app/careers/">
+<meta property="og:title" content="Careers at Maktoub">
+<meta property="og:description" content="Build what helps people choose well.">
+<meta property="og:url" content="https://maktoub.app/careers/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F4F1EA;--ink:#111;--night:#171717;--navy:#142C4B;--butter:#F5E3A0;--hair:#CFC8BD;--smoke:#6B665F;--hair-night:rgba(255,255,255,.22);--pad:clamp(20px,3.6vw,56px);--sy:clamp(72px,9vw,144px);--ease:cubic-bezier(.2,.72,.2,1)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Instrument Sans","Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+:focus-visible{outline:2px solid var(--navy);outline-offset:4px}
+.night :focus-visible{outline-color:var(--butter)}
+.skip{position:absolute;left:var(--pad);top:-80px;background:var(--ink);color:var(--paper);padding:12px 16px;z-index:60}.skip:focus{top:8px}
+.label{font-size:12px;font-weight:500;line-height:1.35;letter-spacing:.08em;text-transform:uppercase}
+.display{font-weight:500;letter-spacing:-.025em;line-height:.98;text-wrap:balance}
+.muted{color:var(--smoke)}
+.lead{font-size:clamp(20px,1.8vw,26px);line-height:1.35}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:13px 22px;border:1px solid var(--navy);background:var(--navy);color:var(--paper);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;transition:background .2s,color .2s}
+.btn:hover{background:var(--butter);color:var(--navy)}
+.night .btn{background:var(--paper);border-color:var(--paper);color:var(--ink)}.night .btn:hover{background:var(--butter);border-color:var(--butter)}
+
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px var(--pad);min-height:69px;border-bottom:1px solid var(--hair)}
+.wordmark{font-size:15px;font-weight:500;letter-spacing:.1em;color:var(--navy);padding:10px 0}
+header nav{display:flex;gap:24px}header nav a{padding:10px 0}header nav a:hover,footer a:hover{text-decoration:underline;text-underline-offset:6px}
+
+.hero{padding:var(--sy) var(--pad)}
+.hero h1{font-size:clamp(52px,9.2vw,164px);letter-spacing:-.035em;line-height:.9;color:var(--navy);margin-top:26px;max-width:10ch}
+.hero-foot{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:32px clamp(32px,7vw,120px);align-items:end;margin-top:clamp(44px,6vw,88px);padding-top:28px;border-top:1px solid var(--hair)}
+.hero-foot .lead{max-width:34ch}
+.hero-foot .btn{justify-self:end}
+
+.night{background:var(--night);color:#fff}
+.work{padding:var(--sy) var(--pad)}
+.work h2{font-size:clamp(38px,5.4vw,92px);max-width:15ch}
+.work-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:clamp(48px,6vw,88px);border-top:1px solid var(--hair-night)}
+.work-grid>div{padding:26px 28px 0 0}
+.work-grid>div+div{padding-left:28px;border-left:1px solid var(--hair-night)}
+.work-grid h3{font-size:clamp(24px,2.1vw,32px);line-height:1.08;margin-bottom:14px}
+.work-grid p{color:#D8D2C9;max-width:36ch}
+
+.roles{padding:var(--sy) var(--pad)}
+.roles>h2{font-size:clamp(38px,4.6vw,76px);margin-bottom:clamp(32px,4vw,56px)}
+.role{border-top:1px solid var(--ink);scroll-margin-top:20px}.role:last-of-type{border-bottom:1px solid var(--ink)}
+.role summary{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 32px;gap:24px;align-items:center;padding:30px 0;cursor:pointer;list-style:none}
+.role summary::-webkit-details-marker{display:none}
+.role summary h3{font-size:clamp(28px,3.3vw,54px);line-height:1.02;transition:color .2s}
+.role summary:hover h3{color:var(--navy)}
+.plus{position:relative;width:22px;height:22px;justify-self:end}
+.plus:before,.plus:after{content:"";position:absolute;left:0;top:10px;width:22px;height:2px;background:var(--navy);transition:transform .35s var(--ease)}
+.plus:after{transform:rotate(90deg)}.role[open] .plus:after{transform:none}
+.role-body{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:40px clamp(36px,7vw,120px);padding:14px 0 clamp(48px,6vw,84px)}
+.role-intro{display:grid;gap:18px;align-content:start;justify-items:start}
+.role-intro .lead{max-width:28ch}.role-intro p{max-width:44ch}.role-intro .btn{margin-top:12px}
+.spec+.spec{margin-top:40px}
+.spec h4{padding-bottom:12px;border-bottom:1px solid var(--ink)}
+.spec ul,.spec ol{list-style:none;padding:0}
+.spec li{padding:12px 0;border-bottom:1px solid var(--hair)}
+.spec li b{display:block;font-weight:500}
+
+.write{padding:var(--sy) var(--pad)}
+.write h2{font-size:clamp(42px,6.4vw,112px);max-width:12ch}
+.write-foot{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:32px clamp(32px,7vw,120px);align-items:end;margin-top:40px}
+.write-foot .lead{max-width:36ch;color:#D8D2C9}
+.write-foot div{justify-self:end;display:grid;gap:14px}
+.write-foot .addr{color:#D8D2C9;font-size:15px}
+footer{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:26px var(--pad)}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 22px}
+
+@media(max-width:820px){
+  .hero-foot,.write-foot,.role-body{grid-template-columns:minmax(0,1fr)}
+  .hero-foot .btn,.write-foot div{justify-self:start}
+  .work-grid{grid-template-columns:minmax(0,1fr)}
+  .work-grid>div,.work-grid>div+div{padding:24px 0 28px;border-left:0}.work-grid>div+div{border-top:1px solid var(--hair-night)}
+  .role summary{grid-template-columns:minmax(0,1fr) 32px;gap:12px}
+  .role summary .meta{grid-row:2;grid-column:1}
+}
+@media(max-width:480px){header nav a:first-child{display:none}.btn{width:100%}.hero-foot .btn,.write-foot div{justify-self:stretch}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="wordmark" href="/">MAKTOUB</a><nav class="label" aria-label="Primary"><a href="/technology/">Technology</a><a href="#roles">Open roles</a></nav></header>
+<main id="main">
+
+<section class="hero">
+  <p class="label">Careers · Maktoub + Lumiora</p>
+  <h1 class="display">Build what helps people choose well.</h1>
+  <div class="hero-foot">
+    <p class="lead">Maktoub is where people meet. Lumiora is the relationship-intelligence system we are building underneath it. We are looking for the people who will make both work.</p>
+    <a class="btn" href="#roles">See open roles ↓</a>
+  </div>
+</section>
+
+<section class="work night">
+  <h2 class="display">Technology should help the human part work better.</h2>
+  <div class="work-grid">
+    <div><h3 class="display">The problem is human.</h3><p>You will work alongside psychologists and a psychometrician on how people speak, relate and decide.</p></div>
+    <div><h3 class="display">The data is intimate.</h3><p>People tell us things they tell almost no one. Consent, security and privacy law come before features.</p></div>
+    <div><h3 class="display">The work is early.</h3><p>The foundations exist. Much of the product does not, and you will shape it directly with the founder.</p></div>
+  </div>
+</section>
+
+<section class="roles" id="roles">
+  <h2 class="display">Open roles</h2>
+
+  <details class="role" id="technical-lead" open>
+    <summary><h3 class="display">Founding CTO / Technical Lead</h3><span class="label muted meta">Remote · Contract, with potential to become full-time</span><span class="plus" aria-hidden="true"></span></summary>
+    <div class="role-body">
+      <div class="role-intro">
+        <p class="lead">Build it from start to finish, and make it feel seamless.</p>
+        <p>You are a highly systematic thinker who still writes the code. You will extend the bots and backend we already have, then build the voice, assessment and matching systems on top of them.</p>
+        <p>The first task is a simple, secure way to collect voice, designed around the data-protection laws that apply to it. You will also tell us how much data a sound model needs before anyone relies on it.</p>
+        <p class="muted">Please send a technical portfolio, relevant production deployments, your availability and your compensation expectations.</p>
+        <a class="btn" href="mailto:Assistant@deenaal.com?subject=Application%3A%20Founding%20CTO%20%2F%20Technical%20Lead">Apply by email →</a>
+      </div>
+      <div>
+        <div class="spec"><h4 class="label">What you will own</h4><ul>
+          <li><b>Architecture and automation</b>Backend, databases, integrations, bots and monitoring.</li>
+          <li><b>Voice and AI</b>Secure recording, transcription, structured assessments and model evaluation.</li>
+          <li><b>Matching</b>Rule-based and data-driven matching, with human review and long-term outcomes.</li>
+          <li><b>Applications</b>iOS and Android, in Arabic and English, through to store submission.</li>
+          <li><b>Security and governance</b>Encryption, access control, audit logs, retention and independent testing.</li>
+        </ul></div>
+        <div class="spec"><h4 class="label">What you bring</h4><ul>
+          <li>At least 6 years of professional software engineering</li>
+          <li>Backend architecture and full-stack delivery, independently and in production</li>
+          <li>TypeScript, PostgreSQL, APIs, cloud infrastructure, and Supabase or similar</li>
+          <li>Hands-on work with LLMs, speech processing and third-party APIs</li>
+          <li>iOS and Android apps built or deployed</li>
+          <li>A strong grasp of application security and data protection</li>
+        </ul></div>
+        <div class="spec"><h4 class="label">Useful, not required</h4><ul>
+          <li>React Native, Next.js and Python</li>
+          <li>Recommendation or matching systems, or audio pipelines</li>
+          <li>Healthcare or other regulated environments</li>
+          <li>Workflow automation and AI evaluation</li>
+        </ul></div>
+        <div class="spec"><h4 class="label">Your first 90 days</h4><ul>
+          <li>Audit and repair the existing infrastructure</li>
+          <li>Deploy internal automation and bots</li>
+          <li>Ship the secure voice and structured assessment pipeline</li>
+          <li>Integrate initial assessment and matching</li>
+          <li>Submit the bilingual app to the App Store and Google Play</li>
+          <li>Put security controls, documentation and monitoring in place</li>
+        </ul></div>
+      </div>
+    </div>
+  </details>
+
+  <details class="role" id="product-designer">
+    <summary><h3 class="display">Product Designer, UI/UX</h3><span class="label muted meta">Arabic + English</span><span class="plus" aria-hidden="true"></span></summary>
+    <div class="role-body">
+      <div class="role-intro">
+        <p class="lead">Design how it feels to be understood.</p>
+        <p>The user flow is mapped in concept. The screens are yet to be made. You will design them side by side with the technical lead.</p>
+        <p class="muted">Please send a portfolio, your availability and your compensation expectations.</p>
+        <a class="btn" href="mailto:Assistant@deenaal.com?subject=Application%3A%20Product%20Designer%2C%20UI%2FUX">Apply by email →</a>
+      </div>
+      <div class="spec"><h4 class="label">What you will design</h4><ul>
+        <li>The iOS and Android app, right to left in Arabic and left to right in English</li>
+        <li>Onboarding, matching intake and the voice interview</li>
+        <li>Prototypes, usability tests and localisation checks</li>
+      </ul></div>
+    </div>
+  </details>
+</section>
+
+<section class="write night">
+  <h2 class="display">Not listed, but certain?</h2>
+  <div class="write-foot">
+    <p class="lead">Tell us what you would do here and show us something you have made.</p>
+    <div><a class="btn" href="mailto:Assistant@deenaal.com?subject=Working%20with%20Maktoub">Write to us →</a><a class="addr" href="mailto:Assistant@deenaal.com">Assistant@deenaal.com</a></div>
+  </div>
+</section>
+</main>
+<footer class="label"><span>Maktoub / Riyadh</span><nav aria-label="Footer"><a href="/">Home</a><a href="/#about">About</a><a href="/technology/">Technology</a></nav></footer>
+</body>
+</html>
