@@ -50,9 +50,19 @@ table{width:100%;border-collapse:collapse;background:#fff}td,th{text-align:left;
 </style>
 <header><a class="brand" href="/">MAKTOUB</a><a id="weeklyNav" href="/weekly/" hidden>Weekly challenges</a><button id="logout" class="secondary" hidden>Sign out</button></header>
 <main>
-<section id="auth"><div><p class="label">Private access · Maktoub</p><h1>Welcome to your <span class="u">next step.<svg class="uline" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M1 12.4C30 6 64 10 99 3.6"/><path pathLength="100" d="M10 18.4C40 13.2 70 15.6 90 11.6"/></svg></span></h1><p class="lead">Sign in with the email you used with Maktoub.</p><p class="signoff">It’s written. <span class="ar" lang="ar">مكتوب</span></p></div>
-<div class="card stack"><label>Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
-<button id="link">Email me a sign-in link</button><details><summary>Use a password instead</summary><div class="stack" style="margin-top:14px"><label>Password<input id="password" type="password" autocomplete="current-password"></label><button id="passwordLogin" class="secondary">Sign in with password</button></div></details></div></section>
+<section id="auth"><div><p class="label">Private access · Maktoub</p><h1>Welcome to your <span class="u">next step.<svg class="uline" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M1 12.4C30 6 64 10 99 3.6"/><path pathLength="100" d="M10 18.4C40 13.2 70 15.6 90 11.6"/></svg></span></h1><p class="lead">Sign in with the email you used with Maktoub.</p></div>
+<form class="card stack" id="credentials" method="post">
+<label>Email<input id="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required></label>
+<label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+<button id="passwordLogin" type="submit">Sign in</button>
+<button type="button" id="forgot" style="background:transparent;color:var(--ink);border:0;text-decoration:underline;text-underline-offset:4px;padding:6px 0;justify-self:start">Forgot password?</button>
+<button id="link" type="button" class="secondary">Email me a sign-in link</button></form></section>
+<section id="resetPanel" hidden><h1>Set a new password</h1>
+<form id="resetForm" class="card stack" method="post" style="max-width:440px">
+<label>New password · 10 characters minimum<input id="resetFirst" type="password" minlength="10" required autocomplete="new-password"></label>
+<label>Confirm password<input id="resetAgain" type="password" minlength="10" required autocomplete="new-password"></label>
+<button id="resetSave" type="submit">Save password</button>
+<a href="/login/">Back to sign in</a></form></section>
 <section id="member" hidden><p class="label">Your Maktoub</p><h1>Your profile is being built.</h1><div class="card" id="memberDetails"></div></section>
 <section id="board" hidden><p class="label">Maktoub / team</p><h1>People & events.</h1><p id="role" class="muted"></p><p><a class="secondary" href="/onboard/admin/" style="display:inline-block;padding:10px 14px;border:1px solid currentColor;text-decoration:none">Onboarding clients →</a></p>
 <details id="pwBox" style="margin:10px 0 18px"><summary>Set a new password</summary><div class="stack" style="margin-top:12px;max-width:360px"><label>New password<input id="newPw" type="password" autocomplete="new-password" minlength="10"></label><label>Repeat it<input id="newPw2" type="password" autocomplete="new-password"></label><button id="savePw" class="secondary">Save password</button><p id="pwMsg" class="muted"></p></div></details>
@@ -145,10 +155,66 @@ if(j.person.interest_matchmaking){
 }}
 msg('')}catch(e){msg(e.message);showAuth()}}
 $('link').onclick=async()=>{const button=$('link');try{const email=$('email').value.trim();if(!email||!$('email').checkValidity())throw Error('Enter a valid email address first');button.disabled=true;if(validPreferredSlot(preferredSlot)){try{localStorage.setItem(draftKey(email),preferredSlot)}catch(e){}}await authFetch('otp?redirect_to='+encodeURIComponent(AUTH_REDIRECT),{email,create_user:true});msg('Your private sign-in link is on its way. Please open the newest email from Maktoub.')}catch(e){msg(e.message)}finally{button.disabled=false}}
-$('passwordLogin').onclick=async()=>{try{const s=await authFetch('token?grant_type=password',{email:$('email').value.trim(),password:$('password').value});await signedIn(s)}catch(e){msg(e.message)}}
+$('credentials').onsubmit=async event=>{
+ event.preventDefault()
+ const button=$('passwordLogin')
+ if(button.disabled)return
+ button.disabled=true
+ try{
+  msg('')
+  const s=await authFetch('token?grant_type=password',{email:$('email').value.trim(),password:$('password').value})
+  $('password').value=''
+  let back
+  try{back=JSON.parse(localStorage.getItem('maktoub_after_login')||'null')}catch{}
+  if(back?.path==='/weekly/'&&Date.now()-back.at<3600e3){
+   sessionStorage.setItem('maktoub_session',JSON.stringify({...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in}))
+   localStorage.removeItem('maktoub_after_login')
+   location.replace('/weekly/')
+   return
+  }
+  await signedIn(s)
+ }catch(e){msg(/invalid login credentials/i.test(e.message)?'We couldn’t sign you in. Check your email and password or choose “Forgot password?”':e.message)}
+ finally{button.disabled=false}
+}
+$('forgot').onclick=async()=>{
+ const email=$('email'),button=$('forgot')
+ if(!email.reportValidity())return
+ button.disabled=true
+ try{
+  msg('Requesting a reset email…')
+  await authFetch('recover?redirect_to='+encodeURIComponent(AUTH_REDIRECT),{email:email.value.trim()})
+  msg('If this email is registered, open the newest password reset email to choose a new password.')
+ }catch(e){msg(e.message)}finally{button.disabled=false}
+}
+function resetPassword(token){
+ $('auth').hidden=true
+ $('resetPanel').hidden=false
+ $('resetForm').onsubmit=async event=>{
+  event.preventDefault()
+  const first=$('resetFirst'),again=$('resetAgain'),button=$('resetSave')
+  if(first.value!==again.value){msg('The passwords don’t match.');return}
+  if(button.disabled)return
+  button.disabled=true
+  try{
+   const r=await fetch(BASE+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({password:first.value})})
+   const j=await r.json()
+   if(!r.ok){msg(r.status===401?'Reset link expired. Return to sign in and request another.':j.msg||j.message||'Could not save that password.');return}
+   first.value=again.value=''
+   $('resetForm').onsubmit=null
+   $('resetPanel').hidden=true
+   sessionStorage.removeItem('maktoub_session')
+   localStorage.removeItem('maktoub_session')
+   showAuth()
+   $('email').value=j.email||''
+   $('password').value=''
+   msg('Password saved. Sign in with your new password.')
+   $('password').focus()
+  }catch{msg('Could not confirm the update. Please check your connection.')}finally{button.disabled=false}
+ }
+}
 $('savePw').onclick=async()=>{const a=$('newPw').value,b2=$('newPw2').value,m=$('pwMsg');if(a.length<10){m.textContent='Use at least 10 characters.';return}if(a!==b2){m.textContent='The two passwords do not match.';return}
 try{const r=await fetch(BASE+'/auth/v1/user',{method:'PUT',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({password:a})});const j=await r.json().catch(()=>({}));
-if(!r.ok)throw Error(j.msg||j.error_description||j.message||'Could not save the password');$('newPw').value=$('newPw2').value='';m.textContent='Saved. Next time, open “Use a password instead” and sign in with your email and this password.'}catch(e){m.textContent=e.message}};
+if(!r.ok)throw Error(j.msg||j.error_description||j.message||'Could not save the password');$('newPw').value=$('newPw2').value='';m.textContent='Saved. Next time, sign in with your email and this password.'}catch(e){m.textContent=e.message}};
 $('logout').onclick=async()=>{const token=session?.access_token;sessionStorage.removeItem('maktoub_session');session=null;showAuth();msg('Signed out');if(token){try{await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token}})}catch(e){/* Local session is already cleared. */}}}
 $('addPerson').onclick=async()=>{try{const b=$('addPerson');b.disabled=true;await api('POST',{full_name:$('newName').value,phone:$('newPhone').value,email:$('newEmail').value});$('newName').value='';$('newPhone').value='';$('newEmail').value='';await load();msg('Person added to the event queue')}catch(e){msg(e.message)}finally{$('addPerson').disabled=false}}
 $('addGeneral').onclick=async()=>{try{const b=$('addGeneral');b.disabled=true;
@@ -165,6 +231,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.query
   msg('This sign-in link has expired or has already been used. Enter your email to request a fresh link.');return;
  }
  if(hash.get('access_token')){history.replaceState(null,'',location.pathname);
+  if(hash.get('type')==='recovery'){resetPassword(hash.get('access_token'));return}
   {const back=(()=>{try{const v=JSON.parse(localStorage.getItem('maktoub_after_login')||'null');localStorage.removeItem('maktoub_after_login');return v}catch(e){return null}})();
    if(back&&back.path==='/weekly/'&&Date.now()-back.at<3600e3){sessionStorage.setItem('maktoub_session',JSON.stringify({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(hash.get('expires_in')||3600)}));location.replace('/weekly/');return}
    if(back&&['/lumi/','/ready/admin/','/ready/admin/new/','/onboard/admin/'].includes(back.path)&&Date.now()-back.at<3600e3){const v=JSON.stringify({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(hash.get('expires_in')||3600)});try{localStorage.setItem('maktoub_session',v)}catch(e){}sessionStorage.setItem('maktoub_session',v);location.replace(back.path);return}}
