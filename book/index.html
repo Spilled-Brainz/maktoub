@@ -1,19 +1,48 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request an introductory call | Maktoub</title><style>
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap');
-:root{--paper:#f4f1ea;--ink:#151515;--navy:#142c4b;--line:#d0c8be;--muted:#6b665f;font-family:"Instrument Sans",Arial,sans-serif;color:var(--ink);background:var(--paper)}
-*{box-sizing:border-box}body{margin:0}a{color:inherit}header{height:78px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(24px,5vw,80px);letter-spacing:.13em;font-size:14px;font-weight:600}header a{text-decoration:none;font-size:11px;letter-spacing:.1em;font-weight:500}
-main{max-width:none;margin:0;padding:0}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.8fr);min-height:calc(100vh - 78px)}
-.intro{background:var(--navy);color:var(--paper);padding:clamp(40px,7vw,110px) clamp(24px,6vw,100px);display:flex;flex-direction:column;justify-content:space-between;gap:90px}
-.kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:500;color:#d6dbe2}
-h1{font-size:clamp(55px,6.7vw,110px);font-weight:500;letter-spacing:-.065em;line-height:.95;margin:30px 0}
-.intro p{color:#d6dbe2;max-width:420px;font-size:18px;line-height:1.5}
-.signature{font-family:Newsreader,Georgia,serif;font-size:32px;font-style:italic;color:#d6dbe2}
-.panel{padding:clamp(35px,5vw,86px) clamp(24px,5vw,88px);display:flex;flex-direction:column;justify-content:center}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book a session | Maktoub</title><link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Newsreader:opsz,wght@6..72,400&family=Noto+Sans+Arabic:wght@300;400&display=swap" rel="stylesheet"><style>:root{
+  --paper:#F4F1EA; --paper-2:#EAE5DC; --ink:#111111; --night:#171717; --night-2:#1D1D1C;
+  --red:#142C4B; --grey:#C9C1B7; --hair:#CFC8BD; --smoke:#6B665F; --white:#FFFFFF;
+  --hair-night:rgba(255,255,255,.22); --wave:#E9E4DC; --red-wave:#284C72;
+  --pad:clamp(20px,3.6vw,56px); --sy:clamp(88px,10vw,160px);
+  --sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif;
+  --serif:"Newsreader","Iowan Old Style","Times New Roman",serif;
+  --arabic:"Noto Sans Arabic","Geeza Pro",Tahoma,sans-serif;
+  --ease:cubic-bezier(.2,.72,.2,1);
+}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.label{font-size:12px;font-weight:500;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;margin:0}
+.display{font-weight:500;letter-spacing:-.025em;line-height:.96;margin:0}
+.h-xl{font-size:clamp(46px,6.4vw,112px)}
+.lead{font-size:clamp(20px,1.8vw,26px);line-height:1.3;letter-spacing:-.005em;margin:0}
+.mark,.uline{position:absolute;pointer-events:none;overflow:visible}
+.mark path,.uline path{fill:none;stroke:var(--red);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0}
+.uline path{stroke-width:2.6}
+.u{position:relative;white-space:nowrap;display:inline-block}
+.u .uline{left:-1%;right:-1%;width:102%;bottom:-.2em;height:.36em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:13px 22px;border:1px solid currentColor;border-radius:0;background:transparent;font-size:12px;font-weight:500;line-height:1.2;letter-spacing:.08em;text-transform:uppercase;transition:background .2s ease,color .2s ease,border-color .2s ease;text-align:center}
+.header{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:14px var(--pad);background:rgba(244,241,234,.97);color:var(--ink);border-bottom:1px solid var(--hair);pointer-events:none}
+.header>*{pointer-events:auto}
+.wordmark{font-size:15px;font-weight:500;letter-spacing:.1em}
+:root{--navy:#142C4B;--butter:#F5E3A0;--pink:#F4D4D2}
+*{box-sizing:border-box} [hidden]{display:none!important}
+.header{height:62px;position:sticky;pointer-events:auto}
+.header a{text-decoration:none;color:var(--navy)}
+.header .label{font-size:11px}
+:root{--line:var(--hair);--muted:var(--smoke)}
+a{color:var(--navy);text-underline-offset:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+h1,h2,h3{font-weight:500;line-height:1.05;letter-spacing:-.025em}
+p{overflow-wrap:anywhere}button,a.action,input,select,textarea{border-radius:0}
+@media(max-width:600px){.header{height:54px}.header .label{font-size:10px}.wordmark{font-size:14px}.display.h-xl{font-size:clamp(38px,11vw,62px)}}
+
 .panel-top{display:flex;justify-content:space-between;border-bottom:1px solid var(--ink);padding-bottom:18px;margin-bottom:32px;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
 .panel h2{font-size:clamp(28px,3vw,44px);font-weight:500;letter-spacing:-.04em;margin:0 0 8px}
 .panel p{color:var(--muted);line-height:1.6;margin:0 0 24px;font-size:14px}
-label{display:block;margin:18px 0 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+label{display:block;margin:18px 0 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:500}
 input,select{width:100%;padding:14px 0;border:0;border-bottom:1px solid #a8a39b;background:transparent;border-radius:0;font:inherit;color:var(--ink);outline-offset:4px}
 input:focus,select:focus{border-color:var(--navy)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
@@ -22,7 +51,7 @@ input:focus,select:focus{border-color:var(--navy)}
 button,.action{display:block;width:100%;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:18px 22px;margin-top:25px;font:500 12px "Instrument Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;text-align:center;cursor:pointer}
 button:disabled{opacity:.5}small{display:block;margin-top:18px;color:var(--muted);font-size:11px;line-height:1.5}
 #error{color:#a22;margin-top:15px;min-height:1px}select:disabled{opacity:.6}#success{display:none}
-.cal{margin-top:22px}.cal-label{display:block;margin:18px 0 12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.cal{margin-top:22px}.cal-label{display:block;margin:18px 0 12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:500}
 .cal-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--ink);padding-bottom:12px}
 .cal-month{font-family:Newsreader,Georgia,serif;font-size:24px}
 .cal-nav{display:flex;gap:6px}.cal-nav button{width:38px;height:38px;margin:0;padding:0;background:transparent;color:var(--ink);border:1px solid var(--line);font-size:16px;letter-spacing:0}
@@ -30,7 +59,7 @@ button:disabled{opacity:.5}small{display:block;margin-top:18px;color:var(--muted
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
 .cal-dow{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;padding:6px 0}
 .cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin:0;padding:0;font:400 15px "Instrument Sans",sans-serif;letter-spacing:0;background:transparent;color:#b5aea4;border:1px solid transparent;cursor:default}
-.cal-day.open{color:var(--ink);font-weight:600;border-color:var(--line);cursor:pointer;position:relative}
+.cal-day.open{color:var(--ink);font-weight:500;border-color:var(--line);cursor:pointer;position:relative}
 .cal-day.open::after{content:"";position:absolute;bottom:18%;width:4px;height:4px;border-radius:50%;background:var(--navy)}
 .cal-day.open:hover{border-color:var(--navy)}
 .cal-day.sel{background:var(--navy);color:var(--paper);border-color:var(--navy)}.cal-day.sel::after{background:var(--paper)}
@@ -38,9 +67,22 @@ button:disabled{opacity:.5}small{display:block;margin-top:18px;color:var(--muted
 .slot{margin:0;padding:13px 0;background:transparent;color:var(--ink);border:1px solid var(--line);font:500 14px "Instrument Sans",sans-serif;letter-spacing:.04em}
 .slot:hover{border-color:var(--navy)}.slot.sel{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .slots-empty{color:var(--muted);font-size:13px;margin:4px 0 0}
-@media(max-width:850px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}.cal-day{font-size:14px}}
-@media(max-width:850px){header{height:66px}.layout{grid-template-columns:1fr}.intro{padding:44px 24px 38px;gap:35px}.intro h1{font-size:clamp(52px,12vw,78px)}.intro p{font-size:15px}.signature{font-size:25px}.panel{padding:40px 24px 70px}.duo{gap:14px}}
-</style></head><body><header><span>MAKTOUB</span><a href="/">RETURN TO MAKTOUB ↗</a></header><main class="layout"><aside class="intro"><div><div class="kicker">PRIVATE INTRODUCTIONS / RIYADH</div><h1>It starts<br>with a<br>conversation.</h1><p>A thoughtful first step towards meaningful connection. Privately considered. Personally guided.</p></div><div><div class="signature">It’s written.</div><div class="kicker" style="margin-top:18px">MAKTOUB · FOUNDING NETWORK</div></div></aside><div class="panel"><section id="formSection"><div class="panel-top"><span>INTRODUCTORY CONSULTATION</span><span>01 / 01</span></div><h2>Choose your time.</h2><p>90 minutes with our founder. Select your preferred time in Riyadh. Your request is confirmed after approval.</p><form id="form"><label for="name">Full name</label><input id="name" autocomplete="name" required maxlength="150"><label for="phone">WhatsApp number (international format)</label><input id="phone" type="tel" placeholder="+966..." autocomplete="tel" required><label for="email">Email <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(optional)</span></label><input id="email" type="email" autocomplete="email"><div style="position:absolute;left:-9999px" aria-hidden="true"><label for="website">Website</label><input id="website" tabindex="-1" autocomplete="off"></div><input type="hidden" id="date"><input type="hidden" id="time"><div class="cal" id="cal" aria-label="Choose a date"><span class="cal-label">Preferred date</span><div class="cal-head"><span class="cal-month" id="calMonth">Loading…</span><div class="cal-nav"><button type="button" id="calPrev" aria-label="Previous month">←</button><button type="button" id="calNext" aria-label="Next month">→</button></div></div><div class="cal-grid" id="calGrid"></div></div><span class="cal-label" id="slotsLabel">Time · Riyadh (GMT+3)</span><div class="slots" id="slots" role="group" aria-labelledby="slotsLabel"><p class="slots-empty">Choose a date first.</p></div><label class="consent"><input id="consent" type="checkbox" required><span>I consent to Maktoub processing my details to arrange this private consultation.</span></label><p id="error" role="alert"></p><button id="submit" type="submit">REQUEST MY CONSULTATION →</button><small>No payment required to request an introductory call. Your time is not confirmed until approved.</small></form></section><section id="success" role="status" aria-live="polite"><div class="panel-top"><span>REQUEST RECEIVED</span><span>AWAITING APPROVAL</span></div><h2>Thank you.</h2><p id="successText">Your requested time has been sent to our founder for approval. Nothing is confirmed yet. Once approved, you will receive your confirmation and private video link on WhatsApp.</p><a class="action" href="/">RETURN TO MAKTOUB →</a></section></div></main><script>
+
+.layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(350px,1fr);gap:clamp(42px,8vw,144px);padding:clamp(60px,7vw,115px) var(--pad) 90px;max-width:1400px;margin:auto}
+.intro{align-self:start;position:sticky;top:144px}
+.intro h1{margin:26px 0 40px}
+.intro .label{color:var(--navy)}
+.intro .lead{max-width:28ch}
+.panel{min-width:0;border-top:1px solid var(--ink);padding-top:18px}
+.panel-top{border-bottom:1px solid var(--hair);font-size:12px;letter-spacing:.08em}
+.panel h2{font-size:clamp(32px,3vw,48px);letter-spacing:-.025em}
+.panel p{font-size:16px;color:#34322f}
+input,select{font-family:var(--sans);font-size:17px}
+button#submit,.action,.slot.sel{background:var(--navy);border-color:var(--navy);color:var(--paper)}
+button#submit:hover,.action:hover{background:var(--butter);color:var(--navy)}
+.consent,small{font-size:14px}.consent input{width:18px;accent-color:var(--navy)}
+@media(max-width:850px){.layout{display:block;padding-block:36px 68px}.intro{position:static;margin-bottom:34px}.intro h1{margin:16px 0 28px}.intro h1 br{display:none}.panel-top{margin-bottom:20px}.cal-day{min-height:36px}}
+</style></head><body><header class="header"><a class="wordmark" href="/">MAKTOUB</a><a href="/" class="label">Return to Maktoub ↗</a></header><main class="layout"><aside class="intro"><p class="label">Private sessions &nbsp; / &nbsp; Riyadh time</p><h1 class="display h-xl">Book your <br><span class="u">session.<svg class="uline" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="100" d="M1 12.4C30 6 64 10 99 3.6"/><path pathLength="100" d="M10 18.4C40 13.2 70 15.6 90 11.6"/></svg></span></h1><p class="lead">90 minutes with Deena Al Jassasi.</p></aside><div class="panel"><section id="formSection"><div class="panel-top"><span>SESSION REQUEST</span><span>90 MIN</span></div><h2>Choose your time.</h2><p>All times are shown in Riyadh time (UTC+3). Deena will confirm your request.</p><form id="form"><label for="name">Full name</label><input id="name" autocomplete="name" required maxlength="150"><label for="phone">WhatsApp number (international format)</label><input id="phone" type="tel" placeholder="+966..." autocomplete="tel" required><label for="email">Email <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(optional)</span></label><input id="email" type="email" autocomplete="email"><div style="position:absolute;left:-9999px" aria-hidden="true"><label for="website">Website</label><input id="website" tabindex="-1" autocomplete="off"></div><input type="hidden" id="date"><input type="hidden" id="time"><div class="cal" id="cal" aria-label="Choose a date"><span class="cal-label">Preferred date</span><div class="cal-head"><span class="cal-month" id="calMonth">Loading…</span><div class="cal-nav"><button type="button" id="calPrev" aria-label="Previous month">←</button><button type="button" id="calNext" aria-label="Next month">→</button></div></div><div class="cal-grid" id="calGrid"></div></div><span class="cal-label" id="slotsLabel">Time · Riyadh (GMT+3)</span><div class="slots" id="slots" role="group" aria-labelledby="slotsLabel"><p class="slots-empty">Choose a date first.</p></div><label class="consent"><input id="consent" type="checkbox" required><span>I consent to Maktoub processing my details to arrange this private consultation.</span></label><p id="error" role="alert"></p><button id="submit" type="submit">REQUEST MY SESSION →</button><small>Your session is confirmed once your request is approved.</small></form></section><section id="success" role="status" aria-live="polite"><div class="panel-top"><span>REQUEST RECEIVED</span><span>AWAITING APPROVAL</span></div><h2>Thank you.</h2><p id="successText">Your requested time has been sent to our founder for approval. Nothing is confirmed yet. Once approved, you will receive your confirmation and private video link on WhatsApp.</p><a class="action" href="/">RETURN TO MAKTOUB →</a></section></div></main><script>
 const endpoint='https://pmjvpnqmklxxpswwvbmv.supabase.co/functions/v1/maktoub-book';
 const $=id=>document.getElementById(id);let byDay={};
 const dayLabel=d=>new Date(d+'T12:00:00+03:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Riyadh'});
@@ -67,5 +109,5 @@ loadSlots();
 $('form').addEventListener('submit',async e=>{e.preventDefault();$('error').textContent='';if(!$('time').value){$('error').textContent='Please choose a date and a time.';$('slots').scrollIntoView({block:'center'});return}
 const payload={action:'request',full_name:$('name').value.trim(),phone:$('phone').value.trim(),email:$('email').value.trim(),starts_at:$('time').value,consent:$('consent').checked,website:$('website').value};
 const btn=$('submit');btn.disabled=true;btn.textContent='SENDING YOUR REQUEST…';try{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const j=await r.json().catch(()=>({}));if(!r.ok||!j.success){if(r.status===409)loadSlots();throw Error(j.error||'We could not send your request. Please try again.')}
-$('successText').textContent='Your request for '+fmt(payload.starts_at)+' has been sent to our founder for approval. Nothing is confirmed yet. Once approved, you will receive your confirmation and private video link on WhatsApp.';$('formSection').style.display='none';$('success').style.display='block';$('success').scrollIntoView({block:'start'})}catch(err){$('error').textContent=err.message||'Please try again.'}finally{btn.disabled=false;btn.textContent='REQUEST MY CONSULTATION →'}});
+$('successText').textContent='Your request for '+fmt(payload.starts_at)+' has been sent to our founder for approval. Nothing is confirmed yet. Once approved, you will receive your confirmation and private video link on WhatsApp.';$('formSection').style.display='none';$('success').style.display='block';$('success').scrollIntoView({block:'start'})}catch(err){$('error').textContent=err.message||'Please try again.'}finally{btn.disabled=false;btn.textContent='REQUEST MY SESSION →'}});
 </script></body></html>
