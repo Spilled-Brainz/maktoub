@@ -1,12 +1,79 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Weekly challenges · Maktoub</title>
-<style>
-*{box-sizing:border-box}body{margin:auto;max-width:820px;padding:26px 5%;background:#f8f5ee;color:#262620;font:16px/1.5 system-ui}header,nav{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{border-bottom:1px solid #cdc6b9;padding-bottom:18px;letter-spacing:.1em}a{color:#63203b}h1,h2{font:normal 40px Georgia;letter-spacing:-.03em;margin:24px 0 12px}h2{font-size:26px;margin-top:0}p{white-space:pre-wrap;overflow-wrap:anywhere}section{padding:22px;background:white;border-radius:16px;margin:16px 0}input,textarea,select,button,.action{font:inherit;border-radius:10px;padding:12px;border:1px solid #d1cdc5;background:white;max-width:100%;margin:5px 0}input,textarea,select{display:block;width:100%}input[type=checkbox]{display:inline;width:auto;margin-right:10px}button,.action{cursor:pointer;color:white;background:#56203a;text-decoration:none;border:none;display:inline-block}button.alt{background:#eeeae2;color:#292921}button:disabled{opacity:.5}label{display:block;margin:12px 0}small{color:#665d51}#status{position:sticky;top:0;background:#f8f5ee;color:#762040}#status:not(:empty){padding:10px 0}
-audio{width:100%;margin-top:14px}small{display:block;margin:10px 0}li{margin-bottom:12px}ol{padding-left:24px}.letter{padding-bottom:22px;border-bottom:1px solid #ddd6ca;margin-bottom:20px}.letter h2{color:#56203a}h3{font:normal 24px Georgia;margin-bottom:14px}button,a.action{margin-right:6px}button{white-space:normal}textarea{resize:vertical}p,li{line-height:1.6}section{padding:clamp(18px,4vw,36px)}.writing{font-size:17px}.writing p{line-height:1.7}body{padding-bottom:60px}button:focus-visible,a:focus-visible{outline:3px solid #925471;outline-offset:3px}</style>
-<header><a href="/login/">MAKTOUB</a><a href="/login/">My portal</a></header>
-<h1>Weekly challenges</h1><div id="status" role="status"></div><main></main>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Newsreader:opsz,wght@6..72,400&family=Noto+Sans+Arabic:wght@300;400&display=swap" rel="stylesheet"><style>:root{
+  --paper:#F4F1EA; --paper-2:#EAE5DC; --ink:#111111; --night:#171717; --night-2:#1D1D1C;
+  --red:#142C4B; --grey:#C9C1B7; --hair:#CFC8BD; --smoke:#6B665F; --white:#FFFFFF;
+  --hair-night:rgba(255,255,255,.22); --wave:#E9E4DC; --red-wave:#284C72;
+  --pad:clamp(20px,3.6vw,56px); --sy:clamp(88px,10vw,160px);
+  --sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif;
+  --serif:"Newsreader","Iowan Old Style","Times New Roman",serif;
+  --arabic:"Noto Sans Arabic","Geeza Pro",Tahoma,sans-serif;
+  --ease:cubic-bezier(.2,.72,.2,1);
+}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.label{font-size:12px;font-weight:500;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;margin:0}
+.display{font-weight:500;letter-spacing:-.025em;line-height:.96;margin:0}
+.h-xl{font-size:clamp(46px,6.4vw,112px)}
+.lead{font-size:clamp(20px,1.8vw,26px);line-height:1.3;letter-spacing:-.005em;margin:0}
+.mark,.uline{position:absolute;pointer-events:none;overflow:visible}
+.mark path,.uline path{fill:none;stroke:var(--red);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0}
+.uline path{stroke-width:2.6}
+.u{position:relative;white-space:nowrap;display:inline-block}
+.u .uline{left:-1%;right:-1%;width:102%;bottom:-.2em;height:.36em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:13px 22px;border:1px solid currentColor;border-radius:0;background:transparent;font-size:12px;font-weight:500;line-height:1.2;letter-spacing:.08em;text-transform:uppercase;transition:background .2s ease,color .2s ease,border-color .2s ease;text-align:center}
+.header{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:14px var(--pad);background:rgba(244,241,234,.97);color:var(--ink);border-bottom:1px solid var(--hair);pointer-events:none}
+.header>*{pointer-events:auto}
+.wordmark{font-size:15px;font-weight:500;letter-spacing:.1em}
+:root{--navy:#142C4B;--butter:#F5E3A0;--pink:#F4D4D2}
+*{box-sizing:border-box} [hidden]{display:none!important}
+.header{height:62px;position:sticky;pointer-events:auto}
+.header a{text-decoration:none;color:var(--navy)}
+.header .label{font-size:11px}
+:root{--line:var(--hair);--muted:var(--smoke)}
+a{color:var(--navy);text-underline-offset:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+h1,h2,h3{font-weight:500;line-height:1.05;letter-spacing:-.025em}
+p{overflow-wrap:anywhere}button,a.action,input,select,textarea{border-radius:0}
+@media(max-width:600px){.header{height:54px}.header .label{font-size:10px}.wordmark{font-size:14px}.display.h-xl{font-size:clamp(38px,11vw,62px)}}
+
+main,.mast,#status{max-width:1400px;margin:auto;padding-inline:var(--pad)}
+.mast{padding-block:clamp(42px,6vw,88px) clamp(42px,5vw,76px)}
+.mast .label{margin-bottom:20px;color:var(--navy)}
+main{padding-bottom:100px}
+section{border-top:1px solid var(--ink);padding:26px 0 38px;min-width:0;scroll-margin:80px}
+.client .opening,.client .exercise{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(36px,9vw,150px)}
+.client .exercise{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+section>*{min-width:0}
+.client .opening>div>p:first-child,.client .exercise h2,.letter h2{margin-top:0}
+h2{font-size:clamp(32px,3.7vw,60px);margin:0 0 22px}h3{font-size:26px;margin:18px 0}
+p{white-space:pre-wrap;margin:0 0 20px;max-width:66ch}
+.letter p,.response p{font-size:clamp(17px,1.28vw,20px);line-height:1.55}
+.letter p:last-of-type{font-family:var(--serif);font-size:26px;color:var(--navy)}
+.privacy{font:400 clamp(25px,2.6vw,42px)/1.16 var(--serif);color:var(--navy)}
+.setup p,.setup li,.setup label{font-size:16px}.setup ol{padding-left:22px}.setup li{padding:0 0 12px 5px}.setup li::marker{color:var(--navy);font-weight:500}
+small{display:block;font-size:14px;line-height:1.45;color:var(--smoke);margin:0 0 16px}
+summary{cursor:pointer;padding:14px 0;font-weight:500}details{border-top:1px solid var(--hair)}details p{white-space:pre-wrap}details[open]{padding-bottom:20px}
+label{display:block;margin:16px 0}
+input,textarea,select{width:100%;min-width:0;max-width:100%;display:block;padding:12px 0;background:transparent;border:0;border-bottom:1px solid var(--grey)}
+textarea{resize:vertical;border-top:1px solid var(--grey);min-height:160px;margin-bottom:16px;line-height:1.5}
+input[type=checkbox]{display:inline-block;width:18px;height:18px;accent-color:var(--navy);margin:0 8px 0 0;vertical-align:middle}
+button,a.action{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 20px;background:var(--navy);color:var(--paper);border:1px solid var(--navy);font:500 12px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;margin:6px 10px 14px 0;text-align:center}
+button.alt{color:var(--navy);background:transparent}button:hover:not(:disabled),a.action:hover{background:var(--butter);color:var(--navy)}
+audio{width:100%;display:block;margin:12px 0}
+#status:not(:empty){position:sticky;top:62px;background:var(--paper-2);padding-block:10px;z-index:10}
+main.founder{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2fr);column-gap:6vw}
+.founder section{grid-column:2}.founder section:first-child{grid-column:1;grid-row:1/span 2}
+.founder h2{font-size:32px}.founder section{padding-bottom:18px}
+@media(max-width:800px){main.founder,.client .opening,.client .exercise{display:block}.setup:not(:empty){margin-top:24px}.response{margin-top:24px}#status:not(:empty){top:54px}section{padding-block:20px 26px}.mast{padding-block:34px 40px}.mast .label{margin-bottom:14px}}
+.review-row{display:grid;grid-template-columns:30px minmax(0,1fr)}.review-row>input[type=checkbox],.review-row>span{margin-top:18px}.review-row summary{overflow-wrap:anywhere}.founder details{min-width:0}</style>
+<header class="header"><a class="wordmark" href="/">MAKTOUB</a><a class="label" href="/login/">My portal ↗</a></header>
+<div class="mast"><p class="label">Private access &nbsp; / &nbsp; Lumi Agenda</p><h1 class="display h-xl">Weekly <span class="u">challenges.<svg class="uline" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="100" d="M1 12.4C30 6 64 10 99 3.6"/><path pathLength="100" d="M10 18.4C40 13.2 70 15.6 90 11.6"/></svg></span></h1></div><div id="status" role="status"></div><main></main>
 <script type="module">
 const main=document.querySelector('main'),status=document.querySelector('#status')
-let slot='',busy=false
+let slot=location.hash.match(/^#edit-(\d\d)$/)?.[1]||'',busy=false
 function add(parent,tag,s=''){const e=document.createElement(tag);e.textContent=s;parent.append(e);return e}
 function btn(p,s,fn,alt=false){const b=add(p,'button',s);if(alt)b.className='alt';b.onclick=fn;return b}
 function select(p,title,items,val){
@@ -148,12 +215,23 @@ function instructions(box,v){
 function render(v){
  clearMedia()
  main.replaceChildren();slot=v.slot
- const box=add(main,'section')
+ main.className=v.admin?'founder':'client'
+ const top=add(main,'section');top.className='opening'
+ const box=v.admin?top:add(top,'div')
+ if(!v.admin)box.className='setup'
  if(v.admin){
  const who=select(box,'Client',v.people.map(x=>[x.slot,x.name]),v.slot)
  who.onchange=()=>{if(busy){who.value=slot;return}const next=who.value;who.value=slot;act('view',{slot:next})}
- }else if(v.welcome)welcome(box,v);else add(box,'h2',v.people[0].name)
- add(box,'p',(v.handle?'@'+v.handle:'Telegram setup pending')+' · '+(v.linked?'Linked':'Unlinked')+' · '+(v.paused?'Reminders paused':'Reminders enabled'))
+ }else{
+  const intro=add(top,'div');top.prepend(intro)
+  if(v.welcome)welcome(intro,v)
+  else {
+   const name=v.people[0].name.trim().split(/\s+/)[0]
+   add(intro,'p',name+', this is your private space.').className='privacy'
+  }
+ }
+ if(!v.admin&&!v.welcome)add(box,'small','Your answers are shared with Deena.')
+ if(v.admin||v.handle)add(box,'small',(v.handle?'@'+v.handle:'Telegram setup pending')+' · '+(v.linked?'Linked':'Unlinked')+' · '+(v.paused?'Reminders paused':'Reminders enabled'))
  if(v.admin){
  add(box,'small','Bot secret · WEEKLY_'+slot+'  /  Use a separate new bot for each client.')
  btn(box,'Verify bot',()=>act('connect'),true)
@@ -167,12 +245,18 @@ function render(v){
  const title=new Date(month+'T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric'})
  add(group,'h2',title)
  add(group,'small',drafts.length?drafts.length+' pending approval':'Approved')
+ const selected=new Set()
  for(const item of items){
- const detail=add(group,'details')
- add(detail,'summary',(item.on_start?'On activation':new Date(item.due).toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh',day:'numeric',month:'short'}))+' · '+item.prompt)
+ const entry=add(group,'div');entry.className='review-row'
+ if(!item.approved){
+ const include=add(entry,'input');include.type='checkbox';include.setAttribute('aria-label','Include '+item.prompt.split('\n')[0].slice(0,65)+' in approval')
+ include.onchange=()=>{if(include.checked)selected.add(item.id);else selected.delete(item.id)}
+ }else add(entry,'span','✓')
+ const detail=add(entry,'details')
+ add(detail,'summary',(item.on_start?'On activation':new Date(item.due).toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh',day:'numeric',month:'short'}))+' · '+item.prompt.split('\n\n')[0]);if(item.prompt.includes('\n\n'))add(detail,'p',item.prompt.split('\n\n').slice(1).join('\n\n'))
  if(!item.opened_at&&(!item.approved||Date.parse(item.due)>Date.now()))btn(detail,'Edit',()=>v.edit(item),true)
  }
- if(drafts.length)btn(group,'Approve '+title,()=>{if(confirm('Approve '+drafts.length+' challenges for '+v.people.find(p=>p.slot===slot).name+'?'))act('approve',{month,ids:drafts.map(r=>r.id)})})
+ if(drafts.length)btn(group,'Approve selected',()=>{if(!selected.size){status.textContent='Select the challenges you want to approve.';return}if(confirm('Approve '+selected.size+' selected for '+v.people.find(p=>p.slot===slot).name+'?'))act('approve',{month,ids:[...selected]})})
  }
  const editor=add(main,'section')
  function edit(row={}){
@@ -187,7 +271,7 @@ function render(v){
  }
  edit();v.edit=row=>{edit(row);editor.scrollIntoView()}
  }else{
- if(v.welcome)instructions(box,v);else add(box,'p','Your answers are saved here and readable by you and the Maktoub founder. Submit only what you want to share. Contact Deena for corrections or deletion.')
+ if(v.welcome)instructions(box,v)
  if(v.linked)btn(box,'Disconnect Telegram',()=>act('disconnect'),true)
  else if(v.handle){
  const label=add(box,'label'),check=add(label,'input');check.type='checkbox'
@@ -197,14 +281,17 @@ function render(v){
  act('pair',{accept:true},r=>{link.replaceChildren();const a=add(link,'a','Open Telegram and tap Start');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.className='action';add(link,'p','Private link valid for 10 minutes. Do not forward. Return here after the welcome message and tap Refresh.');btn(link,'Refresh',()=>act('view'),true);btn(link,'Cancel link',()=>act('disconnect'),true)})})
  }
  }
- if(!v.rows.length)add(main,'p',v.welcome&&!v.linked?'Your first exercise will unlock when you tap Start in Telegram.':'No challenges yet.')
+ if(!v.rows.length&&(v.welcome||v.admin))add(main,'p',v.welcome&&!v.linked?'Your first exercise will unlock when you tap Start in Telegram.':'No challenges yet.')
  for(const row of v.rows){
- const c=add(main,'section'),future=row.on_start?!row.opened_at:Date.parse(row.due)>Date.now()
- add(c,'small',(row.on_start?'On activation':new Date(row.due).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'})+' · Riyadh')+' · '+(!row.approved?'Draft':row.answered_at?'Answered':future?'Scheduled':'Open'))
- if(row.on_start&&v.welcome&&row.prompt.includes('\n\n')){
-  const chunks=row.prompt.split('\n\n');c.className='writing';add(c,'h2',chunks.shift())
+ const panel=add(main,'section');panel.className='exercise'
+ const title=v.admin?panel:add(panel,'div'),c=v.admin?panel:add(panel,'div')
+ if(!v.admin)c.className='response'
+ const future=row.on_start?!row.opened_at:Date.parse(row.due)>Date.now()
+ add(title,'small',(row.on_start?'On activation':new Date(row.due).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'})+' · Riyadh')+' · '+(!row.approved?'Draft':row.answered_at?'Answered':future?'Scheduled':'Open'))
+ if(row.prompt.includes('\n\n')&&row.prompt.split('\n\n')[0].length<90){
+  const chunks=row.prompt.split('\n\n');add(title,'h2',chunks.shift())
   for(const chunk of chunks)add(c,'p',chunk).dir='auto'
- }else add(c,'p',row.prompt).dir='auto'
+ }else add(title,'p',row.prompt).dir='auto'
  if(row.answered_at){add(c,'small','Response');if(!row.voice||row.answer!=='Voice note')add(c,'p',row.answer).dir='auto';if(row.voice)listen(c,row)}
  else if(v.admin&&(future||!row.approved)){btn(c,'Edit',()=>v.edit(row));btn(c,'Cancel challenge',()=>{if(confirm('Remove this scheduled challenge?'))act('cancel',{id:row.id})},true)}
  else if(!v.admin&&v.welcome)reply(c,row)
