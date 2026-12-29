@@ -91,7 +91,7 @@ async function api(action,data={}){
  const r=await fetch('https://pmjvpnqmklxxpswwvbmv.supabase.co/functions/v1/weekly-portal',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,slot,...data}),cache:'no-store'})
  if(r.status===401){if(action==='recording'||action==='answer')throw Error('Your session expired. Sign in again in another tab.');sessionStorage.removeItem('maktoub_session');login();throw Error()}
  if(r.status===403)throw Error('Weekly challenges are available by invitation only.')
- if(!r.ok)throw Error(action==='connect'?'Check the bot secret and use a new bot with no webhook.':'Unable to save or load. Check the fields and your connection.')
+ if(!r.ok)throw Error(action==='connect'?'Couldn’t verify with Telegram. Please retry before changing any settings.':'Unable to save or load. Check the fields and your connection.')
  return r.json()
 }
 async function act(action,data={},after){
@@ -231,10 +231,24 @@ function render(v){
   }
  }
  if(!v.admin&&!v.welcome)add(box,'small','Your answers are shared with Deena.')
- if(v.admin||v.handle)add(box,'small',(v.handle?'@'+v.handle:'Telegram setup pending')+' · '+(v.linked?'Linked':'Unlinked')+' · '+(v.paused?'Reminders paused':'Reminders enabled'))
+ if(!v.admin&&v.handle)add(box,'small',(v.handle?'@'+v.handle:'Telegram setup pending')+' · '+(v.linked?'Linked':'Unlinked')+' · '+(v.paused?'Reminders paused':'Reminders enabled'))
  if(v.admin){
- add(box,'small','Bot secret · WEEKLY_'+slot+'  /  Use a separate new bot for each client.')
- btn(box,'Verify bot',()=>act('connect'),true)
+ const client=v.people.find(x=>x.slot===slot)?.name?.trim().split(/\s+/)[0]||'Client'
+ const bot=add(box,'small',v.registered?'Bot registered · @'+v.handle:v.handle?'@'+v.handle:'Bot secret · WEEKLY_'+slot)
+ bot.setAttribute('role','status')
+ const verify=btn(box,v.registered?'Recheck bot':'Verify bot',async()=>{
+  if(busy)return
+  busy=true;verify.disabled=true;bot.textContent='Checking with Telegram…';status.textContent=''
+  try{
+   const result=await api('connect')
+   if(!result.ok)throw Error('Verification failed. Please retry.')
+   bot.textContent='Bot verified · @'+(result.handle||v.handle|| (await api('view')).handle)
+   verify.textContent='Recheck bot'
+  }catch(e){bot.textContent=e.message||'Could not verify. Please retry.'}
+  finally{busy=false;verify.disabled=false}
+ },true)
+ add(box,'small',client+(v.linked?' · Telegram linked':' · Awaiting Telegram activation'))
+ add(box,'small',v.paused?'Reminders paused':v.linked?'Reminders enabled':'Reminders start after activation')
  const tone=select(box,'Reminder wording',[['neutral','Neutral'],['warm','Warm'],['direct','Direct'],['arabic','Arabic']],v.tone)
  const state=select(box,'Telegram delivery',[['off','Paused'],['on','Enabled']],v.paused?'off':'on')
  btn(box,'Save settings',()=>act('settings',{tone:tone.value,paused:state.value==='off'}))
