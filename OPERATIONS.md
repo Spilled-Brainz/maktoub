@@ -203,7 +203,7 @@ The founder's master Lumi (web and Telegram, founder rooms only) speaks in a per
 
 - `/careers/` shows one box per role; `/career/` redirects to it. The co-founder letter is `/careers/cto/`, in the founder's own wording.
 - To add a role: a new page under `/careers/`, a box in `careers/index.html`, and its key in `ROLES` in `maktoub-cofounder`.
-- "Write to me" posts to `maktoub-cofounder`, which saves the reply in `maktoub_cofounder_replies` (RLS on, service role only, separate from `maktoub_people`) and sends it to the founder bot. Limit: 5 replies an hour per IP, plus a honeypot.
+- The sign-up form posts to `maktoub-cofounder`, which saves the reply in `maktoub_cofounder_replies` (RLS on, service role only, separate from `maktoub_people`) and sends it to the founder bot. Limit: 5 replies an hour per IP, plus a honeypot.
 - `telegram_sent_at` is set only after Telegram accepts the message. An unsent reply goes out with the next one.
 
 ## Ready-written WhatsApp messages (28 December 2026)
