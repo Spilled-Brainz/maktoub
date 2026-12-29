@@ -82,6 +82,7 @@ select jsonb_build_object(
       union all select jsonb_build_object('name', first_name, 'since', (voice_submitted_at at time zone 'Asia/Dubai')::date) from ob where voice_submitted_at is not null and report_delivered_at is null
         and not exists (select 1 from public.maktoub_onboarding_reports r where r.onboarding_id = ob.id and r.status = 'published')) q),
   'clients', (select coalesce(jsonb_agg(jsonb_build_object('name', first_name, 'programme', programme, 'stage', case
+      when stage = 'meeting_pending' and exists (select 1 from public.maktoub_founder_agenda g where g.ends_at > p_now and g.title ~* ('\m' || regexp_replace(en.first_name, '\W', '', 'g') || '\M')) then 'first meeting is in the calendar' 
       when stage = 'meeting_pending' then 'paid, first planning meeting not held yet' when stage = 'payment_reported' then 'transfer reported' else replace(stage, '_', ' ') end,
       'starts', start_date, 'ends', end_date) order by created_at), '[]'::jsonb) from en where signed_at is not null and stage <> 'completed'),
   'invited_not_signed', (select coalesce(jsonb_agg(first_name order by created_at), '[]'::jsonb) from en where signed_at is null)
